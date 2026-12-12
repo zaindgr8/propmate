@@ -178,7 +178,7 @@ export function LeadBoard({ cards, columns, stages, query, currency, canEdit = f
                     <p className="text-xs font-medium">{c.budget}</p>
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
                       {c.agent ? <span title={c.agent}><Initials name={c.agent} size="sm" /></span> : <span>No agent</span>}
-                      <span>{c.ago}</span>
+                      <span className="whitespace-nowrap">{c.ago}</span>
                       <select aria-label={`Move ${c.name} to`} disabled={busy} value={place(c)} onChange={(e) => move(c, e.target.value)} className="select-sm max-w-28 rounded-md border border-line bg-white py-0.5 pl-1.5 text-[11px]">
                         {stages.filter((s) => !s.hidden || s.key === place(c)).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                       </select>

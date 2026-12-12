@@ -3,7 +3,7 @@ import type { LeadStatus } from "@/server/db/schema";
 
 export function StatusBadge({ status }: { status: LeadStatus }) {
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>
       {STATUS_LABELS[status]}
       {status === "won" && " ✓"}
     </span>
@@ -19,7 +19,7 @@ export function ScoreBadge({ score }: { score: number }) {
         : "bg-slate-100 text-slate-600";
   const label = score >= 80 ? "Hot" : score >= 60 ? "Warm" : "Cool";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`} title="Lead score (0–100)">
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${tone}`} title="Lead score (0–100)">
       {score} · {label}
     </span>
   );

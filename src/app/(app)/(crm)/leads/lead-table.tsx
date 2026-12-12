@@ -19,7 +19,7 @@ function Sort({ by, query, children }: { by: SortKey; query: LeadQuery; children
   const first = by === "name" ? "asc" : "desc";
   const dir = on ? (query.dir === "asc" ? "desc" : "asc") : first;
   return (
-    <th className="px-4 py-3 font-medium" aria-sort={on ? (query.dir === "asc" ? "ascending" : "descending") : undefined}>
+    <th className="whitespace-nowrap px-4 py-3 font-medium" aria-sort={on ? (query.dir === "asc" ? "ascending" : "descending") : undefined}>
       <Link href={leadHref(query, { sort: by, dir })} className={`hover:text-ink ${on ? "text-ink" : ""}`} scroll={false}>
         {children} <span aria-hidden>{on ? (query.dir === "asc" ? "↑" : "↓") : ""}</span>
       </Link>
@@ -83,11 +83,11 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
 
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[820px] text-sm">
-          <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select every lead on this page" checked={all} onChange={() => setPicked(all ? new Set() : new Set(rows.map((r) => r.id)))} /></th>
               <Sort by="name" query={query}>Lead</Sort>
-              <th className="px-2 py-3 font-medium">Contact</th>
+              <th className="whitespace-nowrap px-2 py-3 font-medium">Contact</th>
               <Sort by="budget" query={query}>Requirement</Sort>
               <th className="px-4 py-3 font-medium">Source</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -107,11 +107,11 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
                 </td>
                 <td className="px-2 py-3"><Contact tel={r.tel} name={r.name} /></td>
                 <td className="px-4 py-3"><p>{r.wants}</p><p className="text-xs text-slate-500">{r.budget}</p></td>
-                <td className="px-4 py-3">{r.source}</td>
+                <td className="whitespace-nowrap px-4 py-3">{r.source}</td>
                 <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                 <td className="px-4 py-3"><ScoreBadge score={r.score} /></td>
-                <td className="px-4 py-3">{r.agent ? <span className="inline-flex items-center gap-2"><Initials name={r.agent} size="sm" />{r.agent}</span> : <span className="text-slate-400">Unassigned</span>}</td>
-                <td className="px-4 py-3 text-slate-500">{r.ago}</td>
+                <td className="whitespace-nowrap px-4 py-3">{r.agent ? <span className="inline-flex items-center gap-2"><Initials name={r.agent} size="sm" />{r.agent}</span> : <span className="text-slate-400">Unassigned</span>}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-500">{r.ago}</td>
               </tr>
             ))}
             {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">No leads match these filters.</td></tr>}
@@ -124,14 +124,14 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
 
 /** One tap to call or WhatsApp the lead. */
 function Contact({ tel, name }: { tel?: string; name: string }) {
-  if (!tel) return <span className="px-2 text-xs text-slate-400">No phone</span>;
-  const btn = "grid h-8 w-8 place-items-center rounded-lg border border-line bg-white transition";
+  if (!tel) return <span className="whitespace-nowrap px-2 text-xs text-slate-400">No phone</span>;
+  const btn = "grid h-8 w-8 place-items-center rounded-full transition hover:scale-105 focus-visible:outline-2";
   return (
     <span className="flex items-center gap-1.5">
-      <a href={`tel:+${tel}`} title={`Call ${name}`} aria-label={`Call ${name}`} className={`${btn} text-ink hover:border-ink hover:bg-ink hover:text-white`}>
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden><path d="M3 2.5h2.5l1.2 3-1.6 1a8 8 0 0 0 4.4 4.4l1-1.6 3 1.2V13a1 1 0 0 1-1 1A11.5 11.5 0 0 1 2 3.5a1 1 0 0 1 1-1Z" /></svg>
+      <a href={`tel:+${tel}`} title={`Call ${name}`} aria-label={`Call ${name}`} className={`${btn} bg-sky-50 text-sky-700 ring-1 ring-sky-100 hover:bg-sky-600 hover:text-white`}>
+        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden><path fillRule="evenodd" d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.15a1.5 1.5 0 0 1 1.46 1.18l.52 2.3a1.5 1.5 0 0 1-1.06 1.77l-.93.27c-.41.12-.64.55-.48.95a11.54 11.54 0 0 0 6.26 6.26c.4.16.83-.07.95-.48l.27-.93a1.5 1.5 0 0 1 1.77-1.05l2.3.51A1.5 1.5 0 0 1 18 15.35v1.15a1.5 1.5 0 0 1-1.5 1.5H15C7.82 18 2 12.18 2 5V3.5Z" clipRule="evenodd" /></svg>
       </a>
-      <a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer" title={`WhatsApp ${name}`} aria-label={`WhatsApp ${name}`} className={`${btn} text-[#1fa855] hover:border-[#25d366] hover:bg-[#25d366] hover:text-white`}>
+      <a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer" title={`WhatsApp ${name}`} aria-label={`WhatsApp ${name}`} className={`${btn} bg-[#e8f8ee] text-[#1fa855] ring-1 ring-[#cdeedb] hover:bg-[#25d366] hover:text-white`}>
         <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M8 1.3A6.6 6.6 0 0 0 2.3 11.2L1.4 14.6l3.5-.9A6.6 6.6 0 1 0 8 1.3Zm0 12a5.4 5.4 0 0 1-2.8-.8l-.2-.1-2 .5.5-2-.1-.2A5.4 5.4 0 1 1 8 13.3Zm3-4c-.2-.1-1-.5-1.1-.5s-.3-.1-.4.1l-.5.6c-.1.1-.2.1-.4 0a4.4 4.4 0 0 1-2.2-1.9c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.5-1.2c-.1-.3-.3-.3-.4-.3h-.3a.6.6 0 0 0-.5.2 1.9 1.9 0 0 0-.6 1.4 3.3 3.3 0 0 0 .7 1.8 7.6 7.6 0 0 0 2.9 2.6c1.1.5 1.5.5 2 .4a1.7 1.7 0 0 0 1.1-.8 1.4 1.4 0 0 0 .1-.8c0-.1-.2-.1-.4-.2Z" /></svg>
       </a>
     </span>
