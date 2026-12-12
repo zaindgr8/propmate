@@ -1,10 +1,14 @@
 import {
   BarChart3, Bot, Building2, CreditCard, FilePlus2, History, Home as HomeIcon, PlugZap, Kanban, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
-  PhoneOutgoing, Rocket, Settings2, ShieldCheck, UserCog, Users, type LucideIcon,
+  PhoneOutgoing, Rocket, Settings2, ShieldCheck, UserCog, Users, type LucideIcon, type LucideProps,
 } from 'lucide-react';
+import type { ReactElement } from 'react';
 import type { ModuleKey, SessionUser } from '@/engage/lib/auth/modules';
+import { Instagram } from '@/engage/components/shell/instagram-icon';
 
-export interface NavItem { href: string; label: string; icon: LucideIcon; hint?: string }
+/** A lucide icon, or one drawn to match (e.g. Instagram). */
+export type NavIcon = LucideIcon | ((props: LucideProps) => ReactElement);
+export interface NavItem { href: string; label: string; icon: NavIcon; hint?: string }
 export interface NavSection { module?: ModuleKey; title?: string; icon?: LucideIcon; items: NavItem[]; /** Shown as a dropdown that opens and closes. */ collapsible?: boolean }
 
 export const NAV: NavSection[] = [
@@ -12,8 +16,8 @@ export const NAV: NavSection[] = [
   {
     module: 'whatsapp', title: 'WhatsApp & Instagram', icon: MessageCircle,
     items: [
-      { href: '/whatsapp', label: 'Inbox', icon: MessageCircle, hint: 'Live WhatsApp chats' },
-      { href: '/whatsapp?channel=instagram', label: 'Instagram', icon: MessageCircle, hint: 'Instagram DMs in the same inbox' },
+      { href: '/whatsapp', label: 'WhatsApp', icon: MessageCircle, hint: 'Your WhatsApp chats' },
+      { href: '/whatsapp?channel=instagram', label: 'Instagram', icon: Instagram, hint: 'Your Instagram messages' },
       { href: '/whatsapp/leads', label: 'Leads', icon: Users, hint: 'Lead profiles from your WhatsApp agent' },
       { href: '/whatsapp/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Drag chats between stages' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },

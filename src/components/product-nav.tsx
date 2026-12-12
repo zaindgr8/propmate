@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { NavLink } from "@/components/nav-link";
 import { isActive, navFor } from "@/engage/components/shell/nav";
@@ -35,6 +35,9 @@ export function ProductNav({
   showStart?: boolean;
 }) {
   const path = usePathname();
+  const params = useSearchParams();
+  const chParam = params.get("channel");
+  const inboxChannel = chParam === "instagram" || (!chParam && (params.get("c") ?? "").startsWith("instagram:")) ? "instagram" : "whatsapp";
   // "Get started" belongs to every product: keep the menu of whichever product the company has.
   const current = isEngagePath(path) ? "engage" : isEmailPath(path) ? "email" : isSeoPath(path) ? "seo" : path === "/start" && !crm ? (email ? "email" : seo ? "seo" : "engage") : "crm";
   const live = products.filter((p) => !p.soon);
@@ -88,7 +91,12 @@ export function ProductNav({
           <div key={section.title ?? `s${i}`} className="flex gap-1 md:mb-3 md:flex-col">
             {section.title && <SectionTitle>{section.title}</SectionTitle>}
             {section.items.map((n) => {
-              const active = !n.href.includes("?") && isActive(n.href, path);
+              // The inbox is one page with two sidebar entries: WhatsApp (/whatsapp) and Instagram (?channel=instagram).
+              const active = n.href.startsWith("/whatsapp?channel=")
+                ? path === "/whatsapp" && inboxChannel === new URLSearchParams(n.href.split("?")[1]).get("channel")
+                : n.href === "/whatsapp"
+                  ? path === "/whatsapp" && inboxChannel === "whatsapp"
+                  : !n.href.includes("?") && isActive(n.href, path);
               const I = n.icon;
               return (
                 <Link

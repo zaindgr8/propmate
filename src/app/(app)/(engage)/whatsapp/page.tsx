@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useRemembered } from '@/engage/lib/remember';
 import {
-  ArrowDownWideNarrow, ArrowLeft, Bot, Building2, Check, CheckCheck, CheckCircle2, ChevronDown, Clock, FileText, Globe, Hand, Loader2,
-  Mail, MessageCircle, MinusCircle, PanelRight, PlusCircle, RefreshCw, Search, Send, Smile, Sparkles, SquarePen, StickyNote, Target, Timer, TriangleAlert, User, UserPlus, Wallet, X,
+  ArrowDown, ArrowDownWideNarrow, ArrowLeft, Bot, Building2, Check, CheckCheck, CheckCircle2, ChevronDown, Clock, FileText, Globe, Hand, Loader2,
+  Mail, MinusCircle, PanelRight, PlusCircle, RefreshCw, Search, Send, Smile, Sparkles, SquarePen, StickyNote, Target, Timer, TriangleAlert, User, UserPlus, Wallet, X,
 } from "lucide-react";
 import { api, displayName, priorityRank, STAGE_META, timeAgo, useAgentName, useLive, waitingSince, waitTone } from "@/engage/lib/whatsapp/client";
 import { LEAD_STAGES, type Agent, type Conversation, type Lead, type Message, type Note } from "@/engage/lib/whatsapp/types";
@@ -25,20 +26,8 @@ const FILTERS = [
   { key: "manual", label: "Manual" },
   { key: "resolved", label: "Resolved" },
 ] as const;
-// Channel is its own switch, so it combines with the filters above (e.g. Instagram + Unread).
-const CHANNELS = [
-  { key: "all", label: "All channels" },
-  { key: "whatsapp", label: "WhatsApp" },
-  { key: "instagram", label: "Instagram" },
-] as const;
-type ChannelKey = (typeof CHANNELS)[number]["key"];
-function InstagramGlyph({ active }: { active: boolean }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={active ? "#e1306c" : "currentColor"} strokeWidth="2.2" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" />
-    </svg>
-  );
-}
+// The channel is picked in the sidebar ("WhatsApp" or "Instagram"), so it comes from ?channel= in the URL.
+type ChannelKey = "whatsapp" | "instagram";
 const channelOf = (c: { channel?: string }): ChannelKey => (c.channel === "instagram" ? "instagram" : "whatsapp");
 type FilterKey = (typeof FILTERS)[number]["key"];
 type View = "all" | "mine" | "unassigned";
@@ -53,19 +42,23 @@ function writePref(key: string, v: string) {
   try { localStorage.setItem(key, v); } catch {}
 }
 
-export default function Inbox() {
+// useSearchParams needs a Suspense boundary in production builds.
+export default function InboxPage() {
+  return <Suspense fallback={null}><Inbox /></Suspense>;
+}
+
+function Inbox() {
   const agentName = useAgentName();
   const [convs, setConvs] = useRemembered<Conv[] | null>('whatsapp:convs', null);
   const [selected, setSelected] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [channel, setChannel] = useState<ChannelKey>("all");
-  // ?channel=instagram (e.g. "Instagram" in the Orqad AI CRM sidebar) opens on that channel.
-  useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get("channel");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount, avoids a hydration mismatch
-    if (CHANNELS.some((ch) => ch.key === c)) setChannel(c as ChannelKey);
-  }, []);
+  const params = useSearchParams();
+  // ?channel=instagram opens Instagram; anything else is WhatsApp. A chat link (?c=instagram:…) with no
+  // channel opens that chat's own channel.
+  const channelParam = params.get("channel");
+  const chatParam = params.get("c") ?? "";
+  const channel: ChannelKey = channelParam === "instagram" || (!channelParam && chatParam.startsWith("instagram:")) ? "instagram" : "whatsapp";
   const [sort, setSort] = useState<"recent" | "priority">("recent");
   const [view, setView] = useState<View>("all");
   const [me, setMe] = useState<SessionUser | null>(null);
@@ -139,7 +132,8 @@ export default function Inbox() {
   // "Unassigned" is a to-do list: open chats where the customer has written and nobody owns them yet
   // (outreach nobody has replied to doesn't need an owner).
   const needsOwner = (c: Conv) => !c.assignee && c.status === "open" && Boolean(c.lastInboundAt);
-  const inView = useCallback((c: Conv) => (channel === "all" || channelOf(c) === channel) && (view === "all" || (view === "mine" ? c.assignee === me?.username : needsOwner(c))), [view, me, channel]);
+  const inView = useCallback((c: Conv) => channelOf(c) === channel && (view === "all" || (view === "mine" ? c.assignee === me?.username : needsOwner(c))), [view, me, channel]);
+  const inChannel = useMemo(() => list.filter((c) => channelOf(c) === channel), [list, channel]);
   const counts = useMemo(() => {
     const v = list.filter(inView);
     return {
@@ -147,16 +141,11 @@ export default function Inbox() {
       waiting: v.filter((c) => waitingSince(c)).length,
       hot: v.filter(isHot).length,
       human: v.filter((c) => c.needsHuman).length,
-      open: list.filter((c) => c.status === "open").length,
-      mine: list.filter((c) => c.assignee === me?.username && c.status === "open").length,
-      unassigned: list.filter(needsOwner).length,
+      open: inChannel.filter((c) => c.status === "open").length,
+      mine: inChannel.filter((c) => c.assignee === me?.username && c.status === "open").length,
+      unassigned: inChannel.filter(needsOwner).length,
     };
-  }, [list, inView, me]);
-  const channelCounts = useMemo(() => ({
-    all: list.length,
-    whatsapp: list.filter((c) => channelOf(c) === "whatsapp").length,
-    instagram: list.filter((c) => channelOf(c) === "instagram").length,
-  }), [list]);
+  }, [list, inChannel, inView, me]);
   const teammateName = useMemo(() => new Map(agents.map((a) => [a.username, a.name])), [agents]);
 
   const visible = useMemo(() => {
@@ -205,11 +194,11 @@ export default function Inbox() {
   const chooseView = (v: View) => { setView(v); writePref("inbox.view", v); };
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-[calc(100dvh-9rem)] min-h-[460px] overflow-hidden rounded-2xl border border-line bg-panel shadow-[var(--shadow)] md:h-[calc(100dvh-4rem)]">
       {/* Conversation list */}
       <section className={`${selected ? "hidden md:flex" : "flex"} w-full flex-col border-r border-line bg-panel md:w-[340px] md:shrink-0`}>
         <div className="flex items-center gap-2 px-4 pb-2 pt-4">
-          <h1 className="text-lg font-semibold tracking-tight">Inbox</h1>
+          <h1 className="text-lg font-semibold tracking-tight">{channel === "instagram" ? "Instagram" : "WhatsApp"}</h1>
           {convs && <span className="text-xs tabular-nums text-ink-3">{visible.length}</span>}
           <button onClick={toggleSort} className="btn btn-ghost ml-auto px-2 py-1.5 text-xs" title="Change sort order">
             <ArrowDownWideNarrow size={14} /> {sort === "recent" ? "Recent" : "Priority"}
@@ -217,9 +206,11 @@ export default function Inbox() {
           <button onClick={sync} disabled={syncing} className="btn btn-ghost px-2 py-1.5 text-xs" title="Import past messages from Twilio">
             <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> Sync
           </button>
-          <button onClick={() => setComposing(true)} className="btn btn-primary h-8 w-8 p-0" title="New WhatsApp message" aria-label="New WhatsApp message">
-            <SquarePen size={15} />
-          </button>
+          {channel === "whatsapp" && (
+            <button onClick={() => setComposing(true)} className="btn btn-primary h-8 w-8 p-0" title="New WhatsApp message" aria-label="New WhatsApp message">
+              <SquarePen size={15} />
+            </button>
+          )}
         </div>
         <div className="px-4 pb-2">
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-panel-2 p-1 text-xs font-medium" role="tablist">
@@ -247,20 +238,6 @@ export default function Inbox() {
             <input ref={searchRef} className="input pl-9 pr-9" placeholder="Search leads, companies, messages" value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="kbd absolute right-2.5 top-1/2 hidden -translate-y-1/2 md:inline-grid">/</span>
           </label>
-        </div>
-        <div className="px-4 pb-2" role="tablist" aria-label="Channel">
-          <div className="grid grid-cols-[auto_1fr_1fr] rounded-xl bg-panel-2 p-0.5 text-[11.5px] font-medium">
-            {CHANNELS.map((ch) => (
-              <button key={ch.key} role="tab" aria-selected={channel === ch.key} onClick={() => setChannel(ch.key)}
-                title={`${ch.label}: ${channelCounts[ch.key]} chats`}
-                className={`flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 transition ${channel === ch.key ? "bg-panel text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}>
-                {ch.key === "whatsapp" && <MessageCircle size={12} className={`shrink-0 ${channel === ch.key ? "text-ok" : ""}`} />}
-                {ch.key === "instagram" && <span className="shrink-0"><InstagramGlyph active={channel === ch.key} /></span>}
-                <span className="whitespace-nowrap">{ch.key === "all" ? "All" : ch.label}</span>
-                <span className="text-[10px] tabular-nums text-ink-3">{channelCounts[ch.key]}</span>
-              </button>
-            ))}
-          </div>
         </div>
         <div className="scroll-thin flex gap-1.5 overflow-x-auto px-4 pb-3">
           {FILTERS.map((f) => {
@@ -377,6 +354,12 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
   const [showLead, setShowLead] = useState(false);
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Follow new messages only while you're at the bottom; if you've scrolled up to read, show a button instead.
+  const atBottomRef = useRef(true);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  const [unseen, setUnseen] = useState(0);
+  const lastCountRef = useRef(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const pendingRef = useRef<Message[]>([]);
 
@@ -417,7 +400,28 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
     }
   });
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages?.length]);
+  const toBottom = useCallback((smooth = false) => {
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  }, []);
+  // Scroll inside the chat box only (scrollIntoView also moved the whole page).
+  useEffect(() => {
+    const n = messages?.length ?? 0;
+    const added = n - lastCountRef.current;
+    const first = lastCountRef.current === 0;
+    lastCountRef.current = n;
+    if (!n) return;
+    if (first || atBottomRef.current) toBottom();
+    else if (added > 0) setUnseen((u) => u + added);
+  }, [messages?.length, toBottom]);
+  const onThreadScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    atBottomRef.current = near;
+    setAwayFromBottom(!near);
+    if (near) setUnseen(0);
+  };
 
   // E resolves/reopens, R focuses the reply box, I toggles the lead panel.
   useEffect(() => {
@@ -529,7 +533,8 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
           </div>
         )}
 
-        <div className="chat-wallpaper scroll-thin flex-1 overflow-y-auto px-3 py-4 md:px-8">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={scrollRef} onScroll={onThreadScroll} className="chat-wallpaper scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-4 md:px-8">
           {!messages && (
             <div className="space-y-3 pt-4">
               {[60, 40, 70, 35].map((w, i) => <div key={i} className={`flex ${i % 2 ? "justify-end" : ""}`}><span className="skeleton block h-12" style={{ width: `${w}%` }} /></div>)}
@@ -543,6 +548,14 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
           ))}
           {messages && !messages.length && <p className="mt-20 text-center text-sm text-ink-3">No messages yet.</p>}
           <div ref={endRef} />
+        </div>
+        {awayFromBottom && (
+          <button onClick={() => { toBottom(true); setUnseen(0); }} aria-label="Jump to the latest message"
+            className="anim-pop absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-2 text-xs font-semibold shadow-lg hover:bg-panel-2 md:right-8">
+            {unseen > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[10px] text-white tabular-nums">{unseen}</span>}
+            <ArrowDown size={15} /> Latest
+          </button>
+        )}
         </div>
 
         {/* Composer */}
