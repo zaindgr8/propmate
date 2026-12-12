@@ -23,8 +23,8 @@ export default async function PendingPage() {
       : org.status === "suspended"
       ? ["Your access is paused", "Your Orqad AI CRM workspace is paused. Contact the Orqad AI team to turn it back on. Your data is safe."]
       : expired
-        ? ["Your plan has ended", "Your Orqad AI CRM plan has ended. Renew with Devmate Solutions and your team can sign in again straight away. Your data is safe."]
-        : ["Thanks, your request is in", `We review every new workspace. Devmate Solutions will call you${session.user.phone ? ` on ${formatPhone(session.user.phone)}` : ""} to confirm your plan, usually within one working day. Once approved, you sign in here as usual.`];
+        ? ["Your plan has ended", "Your Orqad AI CRM plan has ended. Renew with the Orqad AI team and your team can sign in again straight away. Your data is safe."]
+        : ["Thanks, your request is in", `We review every new workspace. The Orqad AI team will call you${session.user.phone ? ` on ${formatPhone(session.user.phone)}` : ""} to confirm your plan, usually within one working day. Once approved, you sign in here as usual.`];
 
   return (
     <main className="checker grid min-h-screen place-items-center bg-ink p-6 text-white">

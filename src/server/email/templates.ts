@@ -56,7 +56,7 @@ export function signupReceivedEmail(o: { name: string; company: string; phone: s
   const phone = fmtPhone(o.phone);
   return {
     subject: `${f}, we've got your request for ${o.company}`,
-    text: `Hi ${f},\n\nThanks for signing up ${o.company} to Orqad AI CRM. We review every new workspace personally. Devmate Solutions will call you${phone ? ` on ${phone}` : ""} to confirm your plan, usually within one working day.\n\nOnce approved, sign in at ${o.url}/login with this email.\n\nOrqad AI CRM`,
+    text: `Hi ${f},\n\nThanks for signing up ${o.company} to Orqad AI CRM. We review every new workspace personally. The Orqad AI team will call you${phone ? ` on ${phone}` : ""} to confirm your plan, usually within one working day.\n\nOnce approved, sign in at ${o.url}/login with this email.\n\nOrqad AI CRM`,
     html: layout({
       preheader: `We'll call you${phone ? ` on ${phone}` : ""} to switch ${o.company} on.`,
       heading: `Thanks, ${esc(f)}. Your request is in.`,

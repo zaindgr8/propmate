@@ -8,6 +8,7 @@ import { canSee, inTeam, loadPeople } from "@/server/team";
 import { GIVEN_LEVELS, leads } from "@/lib/team";
 import { db, schema } from "@/server/db";
 import { canManage, destroySession, requireUser } from "@/server/auth";
+import { orgHasProduct } from "@/server/products";
 import { getAccessibleLead } from "@/server/leads/access";
 import { assignLeads, changeStatus } from "@/server/leads/changes";
 import { ingestLead } from "@/server/leads/core";
@@ -248,9 +249,18 @@ export async function addTeamMemberAction(_: FormState, formData: FormData): Pro
       .returning({ id: schema.users.id });
     if (ready) await tx.insert(schema.teamMembers).values({ userId: u.id, orgId: session.org.id, level, department: department ?? null, managerId: boss });
   });
+  // One team for every product: if the company has Engage, they join its inbox team now, not on their first visit.
+  if (orgHasProduct(session.org, "engage") && process.env.ENGAGE_SUPABASE_URL) {
+    try {
+      const { linkCrmUser } = await import("@/engage/lib/auth/link");
+      await linkCrmUser({ org: { id: session.org.id, name: session.org.name }, user: { email: parsed.data.email, name: parsed.data.name, role: leads(level) ? "manager" : "agent", isPlatformAdmin: false } });
+    } catch (e) {
+      console.error("[team] Engage account not created yet; it will be on first visit", e);
+    }
+  }
   revalidatePath("/team");
   revalidatePath("/settings");
-  return { ok: `${parsed.data.name} added. Share their email and temporary password with them.` };
+  return { ok: `${parsed.data.name} added. Share their email and temporary password with them. The same login works for every product your company has.` };
 }
 
 export async function toggleRoutingAction(userId: string) {

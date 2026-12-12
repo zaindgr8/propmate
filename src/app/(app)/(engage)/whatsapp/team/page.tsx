@@ -21,7 +21,6 @@ export default function TeamPage() {
   const [rules, setRules] = useRemembered<AssignmentSettings | null>('whatsappteam:rules', null);
   const [scoring, setScoring] = useState<Scoring | null>(null);
   const [saved, setSaved] = useState(false);
-  const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(() => api<Agent[]>("/api/whatsapp/team").then(setAgents).catch((e) => setError(e.message)), []);
@@ -68,7 +67,12 @@ export default function TeamPage() {
             <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
             <p className="text-sm text-ink-2">Who works the WhatsApp inbox, and how new chats are shared out.</p>
           </div>
-          {manager && <button onClick={() => setAdding(true)} className="btn btn-primary ml-auto"><UserPlus size={16} /> Add teammate</button>}
+          {manager && (
+            <div className="ml-auto text-right">
+              <a href="/settings#team" className="btn btn-primary whitespace-nowrap"><UserPlus size={16} /> Add teammate</a>
+              <p className="mt-1 text-xs text-ink-3">One team for CRM and Engage, within your plan&apos;s seats.</p>
+            </div>
+          )}
         </div>
 
         {error && <div className="mb-4 flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger"><span className="flex-1">{error}</span><button onClick={() => setError("")}><X size={16} /></button></div>}
@@ -169,46 +173,6 @@ export default function TeamPage() {
         </section>
       </div>
 
-      {adding && <AddTeammate isOwner={me?.role === "owner"} onClose={() => setAdding(false)} onAdded={(list) => { setAgents(list); setAdding(false); }} />}
-    </div>
-  );
-}
-
-function AddTeammate({ isOwner, onClose, onAdded }: { isOwner: boolean; onClose: () => void; onAdded: (a: Agent[]) => void }) {
-  const [f, setF] = useState({ name: "", username: "", password: "", role: "member" as Agent["role"], calls: false });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true); setErr("");
-    try { onAdded(await api<Agent[]>("/api/whatsapp/team", { method: "POST", json: f })); }
-    catch (x) { setErr((x as Error).message); setBusy(false); }
-  };
-  return (
-    <div data-modal className="fixed inset-0 z-40 grid place-items-center bg-black/40 px-4 backdrop-blur-[2px]" onClick={onClose}>
-      <form onSubmit={submit} className="card anim-pop w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-semibold">Add teammate</h3><button type="button" onClick={onClose} className="text-ink-3"><X size={18} /></button></div>
-        <div className="space-y-3">
-          <label className="block text-sm"><span className="mb-1 block text-xs font-medium text-ink-2">Name</span><input className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Sara Khan" /></label>
-          <label className="block text-sm"><span className="mb-1 block text-xs font-medium text-ink-2">Username (for signing in and @mentions)</span><input className="input" required value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} placeholder="sara" /></label>
-          <label className="block text-sm"><span className="mb-1 block text-xs font-medium text-ink-2">Temporary password (min 8 characters)</span><input className="input" type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
-          {isOwner && (
-            <label className="block text-sm"><span className="mb-1 block text-xs font-medium text-ink-2">Role</span>
-              <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Agent["role"] })}>
-                <option value="member">Agent — works chats</option>
-                <option value="admin">Admin — also manages the team and settings</option>
-              </select>
-            </label>
-          )}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.calls} onChange={(e) => setF({ ...f, calls: e.target.checked })} /> Also give access to Voice calls</label>
-        </div>
-        {err && <p className="mt-3 text-sm text-danger">{err}</p>}
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="btn">Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>{busy && <Loader2 size={15} className="animate-spin" />} Add teammate</button>
-        </div>
-        <p className="mt-3 text-xs text-ink-3">Share the username and password with them privately; they sign in at this same address.</p>
-      </form>
     </div>
   );
 }

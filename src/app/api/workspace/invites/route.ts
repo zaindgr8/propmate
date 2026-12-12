@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import { MODULES, type ModuleKey, type Role } from "@/engage/lib/auth/modules";
-import { body, fail, originOf, requireManager, sameOrigin } from "@/engage/lib/tenant/api";
-import { createInvite, EMAIL, inviteUrl, listInvites, revokeInvite } from "@/engage/lib/tenant/invites";
-import { getWorkspace } from "@/engage/lib/tenant/workspaces";
+import { fail, requireManager, sameOrigin } from "@/engage/lib/tenant/api";
+import { listInvites, revokeInvite } from "@/engage/lib/tenant/invites";
 
 export const dynamic = "force-dynamic";
 
@@ -12,21 +10,12 @@ export async function GET() {
   return NextResponse.json(await listInvites(g.user.workspace));
 }
 
-// Invite a teammate by link. Only owners can invite admins; modules are limited to the workspace's.
 export async function POST(req: Request) {
   const g = await requireManager();
   if ("response" in g) return g.response;
   if (!sameOrigin(req)) return fail("Bad origin", 403);
-  const ws = await getWorkspace(g.user.workspace);
-  if (!ws) return fail("Workspace not found.", 404);
-  const b = await body<{ email: string; name: string; role: Role; modules: string[] }>(req);
-  const email = String(b.email ?? "").trim().toLowerCase();
-  if (email && !EMAIL.test(email)) return fail("That email doesn't look right.");
-  const role: Role = b.role === "admin" && (g.user.role === "owner" || g.user.platformAdmin) ? "admin" : "member";
-  const modules = (b.modules ?? ["whatsapp"]).filter((m): m is ModuleKey => (MODULES as readonly string[]).includes(m) && ws.modules.includes(m as ModuleKey));
-  if (!modules.length) return fail("Pick at least one module.");
-  const { invite, token } = await createInvite({ workspaceId: ws.id, email, name: String(b.name ?? ""), role, modules, createdBy: g.user.username });
-  return NextResponse.json({ invite, link: inviteUrl(originOf(req), token) });
+  // One team for CRM and Engage: people are added in Settings → Team, which counts the plan's seats.
+  return fail("Add teammates in Settings → Team. One team covers CRM and Engage, within your plan's seats.", 410);
 }
 
 export async function DELETE(req: Request) {
