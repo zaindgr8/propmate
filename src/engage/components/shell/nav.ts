@@ -1,6 +1,6 @@
 import {
-  BarChart3, Bot, Building2, CreditCard, FilePlus2, History, Home as HomeIcon, PlugZap, Kanban, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
-  PhoneOutgoing, Rocket, Settings2, ShieldCheck, UserCog, Users, type LucideIcon, type LucideProps,
+  BarChart3, Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Kanban, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
+  PhoneOutgoing, ShieldCheck, UserCog, Users, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { ModuleKey, SessionUser } from '@/engage/lib/auth/modules';
@@ -12,7 +12,7 @@ export interface NavItem { href: string; label: string; icon: NavIcon; hint?: st
 export interface NavSection { module?: ModuleKey; title?: string; icon?: LucideIcon; items: NavItem[]; /** Shown as a dropdown that opens and closes. */ collapsible?: boolean }
 
 export const NAV: NavSection[] = [
-  { items: [{ href: '/engage', label: 'Home', icon: LayoutDashboard, hint: 'Both channels at a glance' }] },
+  { items: [{ href: '/engage', label: 'Dashboard', icon: LayoutDashboard, hint: 'Both channels at a glance' }] },
   {
     module: 'whatsapp', title: 'WhatsApp & Instagram', icon: MessageCircle,
     items: [
@@ -21,7 +21,7 @@ export const NAV: NavSection[] = [
       { href: '/whatsapp/leads', label: 'Leads', icon: Users, hint: 'Lead profiles from your WhatsApp agent' },
       { href: '/whatsapp/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Drag chats between stages' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
-      { href: '/whatsapp/team', label: 'Team', icon: UserCog, hint: 'Teammates, assignment and AI scoring' },
+      { href: '/whatsapp/team', label: 'Chat assignment', icon: UserCog, hint: 'Who gets which chats, and AI scoring' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
       { href: '/whatsapp/analytics', label: 'Analytics', icon: BarChart3, hint: 'Funnel and response times' },
     ],
@@ -57,17 +57,12 @@ export function proptechSection(user: SessionUser): NavSection {
   return { title: 'PropTech', icon: Building2, items, collapsible: true };
 }
 
-/** The nav sections this user can see: their modules, plus workspace settings and the admin console when they may use them. */
+/** The Engage nav sections this user can see. Get started, settings and billing live in the shared Admin section (components/product-nav.tsx). */
 export function navFor(user: SessionUser, features: string[] = []): NavSection[] {
-  const sections = NAV.filter((s) => !s.module || user.modules.includes(s.module));
   // Listings live in Orqad AI CRM; the PropTech pages stay reachable by link only while they move across.
   void features;
-  const manage: NavItem[] = [];
-  if (user.role === 'owner' || user.role === 'admin' || user.platformAdmin) {
-    manage.push({ href: '/engage/setup', label: 'Get started', icon: Rocket, hint: 'Connect your channels and set up your AI agent' });
-    manage.push({ href: '/engage/settings', label: 'Workspace settings', icon: Settings2, hint: 'Connections, people and invites' });
-    manage.push({ href: '/engage/settings?tab=billing', label: 'Billing', icon: CreditCard, hint: 'Wallet, Retell spend and top-ups' });
-  }
-  // The Engage admin console sits in the sidebar's own Admin section (components/product-nav.tsx).
-  return manage.length ? [...sections, { title: 'Workspace', icon: Settings2, items: manage }] : sections;
+  return NAV.filter((s) => !s.module || user.modules.includes(s.module));
 }
+
+/** Engage owners and admins may change its settings and billing. */
+export const canManageEngage = (user: SessionUser) => user.role === 'owner' || user.role === 'admin' || !!user.platformAdmin;

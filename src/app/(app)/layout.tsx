@@ -49,14 +49,14 @@ const NAV_SECTIONS = [
       { href: "/assistant", label: "AI assistant", icon: "sparkles" },
     ],
   },
-  {
-    title: "Workspace",
-    items: [
-      { href: "/team", label: "Team", icon: "target" },
-      { href: "/integrations", label: "Integrations", icon: "zap" },
-      { href: "/settings", label: "Settings", icon: "settings" },
-    ],
-  },
+] as const;
+
+// Team, Integrations, Settings and Get started sit in the shared Admin section (components/product-nav.tsx).
+const ADMIN_PAGES = [
+  { href: "/start", label: "Get started", icon: "sparkles" },
+  { href: "/team", label: "Team", icon: "target" },
+  { href: "/integrations", label: "Integrations", icon: "zap" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ] as const;
 
 // The pages agents move between all day, fetched ahead so they open at once.
@@ -141,7 +141,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <CommandMenu
           crm={orgHasProduct(org, "crm") || user.isPlatformAdmin}
           pages={[
-            ...(orgHasProduct(org, "crm") || user.isPlatformAdmin ? NAV_SECTIONS.flatMap((s) => [...s.items]) : [{ href: "/settings", label: "Settings", icon: "settings" as const }]),
+            ...(orgHasProduct(org, "crm") || user.isPlatformAdmin ? [...NAV_SECTIONS.flatMap((s) => [...s.items]), ...ADMIN_PAGES] : [{ href: "/settings", label: "Settings", icon: "settings" as const }]),
             ...(hasEngage ? [{ href: "/engage", label: "Engage", icon: "chat" as const }, { href: "/whatsapp", label: "WhatsApp inbox", icon: "chat" as const }, { href: "/calls", label: "AI calls", icon: "phone" as const }] : []),
           ]}
         />
