@@ -21,7 +21,7 @@ export default async function PendingPage() {
     org.status === "rejected"
       ? ["We couldn't approve your request", `${reason ?? "We're not able to approve your workspace at the moment."} If you think this is a mistake, write to management@devmatesolutions.com.`]
       : org.status === "suspended"
-      ? ["Your access is paused", "Your Orqad AI CRM workspace is paused. Contact Devmate Solutions to turn it back on. Your data is safe."]
+      ? ["Your access is paused", "Your Orqad AI CRM workspace is paused. Contact the Orqad AI team to turn it back on. Your data is safe."]
       : expired
         ? ["Your plan has ended", "Your Orqad AI CRM plan has ended. Renew with Devmate Solutions and your team can sign in again straight away. Your data is safe."]
         : ["Thanks, your request is in", `We review every new workspace. Devmate Solutions will call you${session.user.phone ? ` on ${formatPhone(session.user.phone)}` : ""} to confirm your plan, usually within one working day. Once approved, you sign in here as usual.`];

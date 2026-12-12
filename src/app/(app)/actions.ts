@@ -223,7 +223,7 @@ export async function addTeamMemberAction(_: FormState, formData: FormData): Pro
     .from(schema.users)
     .where(and(eq(schema.users.orgId, session.org.id), eq(schema.users.isActive, true)));
   if (activeUsers >= session.org.seats) {
-    return { error: `Your plan has ${session.org.seats} users and all are in use. Contact Devmate Solutions to add more.` };
+    return { error: `Your plan has ${session.org.seats} users and all are in use. Contact the Orqad AI team to add more.` };
   }
 
   const bcrypt = (await import("bcryptjs")).default;

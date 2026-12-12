@@ -124,7 +124,7 @@ export default async function SettingsPage() {
             {" · Every feature included"}
           </p>
         </div>
-        <p className="max-w-xs text-sm text-slate-500">Need more users or want to renew? Contact Devmate Solutions and we&apos;ll update your plan the same day.</p>
+        <p className="max-w-xs text-sm text-slate-500">Need more users or want to renew? Contact the Orqad AI team and we&apos;ll update your plan the same day.</p>
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
         <section id="team" className="card min-w-0 scroll-mt-6 p-5">
