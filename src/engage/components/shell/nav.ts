@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Contact, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
+  Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Contact, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
   PhoneOutgoing, ShieldCheck, Users, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
@@ -22,7 +22,6 @@ export const NAV: NavSection[] = [
       { href: '/whatsapp/leads', label: 'Chat profiles', icon: Contact, hint: 'What the AI agent learned about each WhatsApp contact' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
-      { href: '/reports', label: 'Analytics', icon: BarChart3, hint: 'Leads, sales, chats and the AI agent, shared with CRM' },
     ],
   },
   {

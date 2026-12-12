@@ -83,6 +83,7 @@ export function ProductNav({
   if (current === "engage" && engage) {
     const boss = canManageEngage(engage);
     if (boss) admin.push({ href: "/engage/setup", label: "Get started", icon: ic("sparkles"), active: at("/engage/setup") });
+    admin.push({ href: "/reports", label: "Analytics", hint: "Leads, sales, chats, calls and the AI agent", icon: ic("chart"), active: at("/reports") });
     admin.push({ href: "/team", label: "Team", hint: "One team for every product: people, targets and how chats are shared out", icon: ic("target"), active: at("/team") });
     // The same Integrations, Billing and Settings as CRM; each opens on a tab for the Engage side too.
     if (boss) admin.push(
@@ -92,6 +93,7 @@ export function ProductNav({
     admin.push({ href: "/settings", label: "Settings", icon: ic("settings"), active: at("/settings") });
   } else if (current === "crm" && crm) {
     if (showStart) admin.push({ href: "/start", label: "Get started", icon: ic("sparkles"), active: at("/start") });
+    admin.push({ href: "/reports", label: "Analytics", icon: ic("chart"), active: at("/reports") });
     admin.push({ href: "/team", label: "Team", icon: ic("target"), active: at("/team") });
     if (showStart) admin.push(
       { href: "/integrations", label: "Integrations", icon: ic("zap"), active: at("/integrations") },

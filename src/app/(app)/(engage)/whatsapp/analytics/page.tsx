@@ -6,6 +6,7 @@ import { useRemembered } from '@/engage/lib/remember';
 import { Loader2 } from "lucide-react";
 import { api, STAGE_META, useLive } from "@/engage/lib/whatsapp/client";
 import { LEAD_STAGES, type LeadStage } from "@/engage/lib/whatsapp/types";
+import { LABELS, STAGES } from "@/engage/lib/whatsapp/profile-labels";
 
 type Stats = {
   leads: { stages: Record<LeadStage, number>; avgScore: number | null; winRate: number | null; pipeline: number };
@@ -15,7 +16,40 @@ type Stats = {
     medianResponseMs: number | null; avgAiLatencyMs: number | null; handoffs: number; errors: number; tokens: number;
   };
   days: { date: string; inbound: number; ai: number; agent: number }[];
+  insights?: Record<"channels" | "priority" | "urgency" | "sentiment" | "category" | "language" | "tags" | "intents", Row[]>;
 };
+type Row = { label: string; count: number };
+type Profile = { interest: string; association: string; stage: string; handoff: boolean };
+type Calls = { calls30d: number; answered30d: number; answerRate: number | null; talkMs: number; live: number; leads: number; hot: number; followUpsDue: number; won: number };
+
+const PRIORITY: Record<string, string> = { P1: "P1 · act now", P2: "P2 · soon", P3: "P3 · later", P4: "P4 · not a sales lead" };
+const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).replaceAll("_", " ");
+const tallyCodes = (rows: Profile[], key: "interest" | "association") => {
+  const m = new Map<string, number>();
+  for (const p of rows) for (const c of p[key].split(",").map((x) => x.trim()).filter(Boolean)) m.set(c, (m.get(c) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ label: LABELS[k] ?? cap(k), count: n }));
+};
+
+/** A ranked list of counts with bars, for one breakdown. */
+function Breakdown({ title, sub, rows, label = (x: string) => x }: { title: string; sub?: string; rows: Row[]; label?: (x: string) => string }) {
+  const max = Math.max(1, ...rows.map((x) => x.count));
+  return (
+    <section className="card p-5">
+      <h2 className="font-semibold">{title}</h2>
+      {sub && <p className="mb-3 text-xs text-ink-3">{sub}</p>}
+      {rows.length === 0 ? <p className="py-4 text-sm text-ink-3">Nothing yet. This fills in as chats are scored.</p> : (
+        <div className="mt-3 space-y-2">
+          {rows.map((x) => (
+            <div key={x.label} className="text-sm">
+              <div className="flex justify-between gap-3"><span className="truncate text-ink-2" title={label(x.label)}>{label(x.label)}</span><span className="font-semibold tabular-nums">{x.count}</span></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-panel-2"><div className="h-full rounded-full bg-brand" style={{ width: `${(x.count / max) * 100}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 const fmtMs = (ms: number | null) => ms == null ? "—" : ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)}m` : `${(ms / 3_600_000).toFixed(1)}h`;
 
@@ -30,6 +64,12 @@ export default function Analytics() {
   const [hover, setHover] = useState<number | null>(null);
   const load = useCallback(() => api<Stats>("/api/whatsapp/stats").then(setS).catch(() => {}), []);
   useEffect(() => { load(); }, [load]);
+  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [calls, setCalls] = useState<Calls | null>(null);
+  useEffect(() => {
+    api<{ leads: Profile[] }>("/api/whatsapp/leads").then((r) => setProfiles(r.leads)).catch(() => setProfiles([]));
+    fetch("/api/overview").then((r) => r.json()).then((o) => setCalls(o?.calls && !("error" in o.calls) ? o.calls : null)).catch(() => {});
+  }, []);
   useLive((e) => { if (e.type === "message" || e.type === "poll") load(); });
 
   if (!s) return <div className="grid h-full place-items-center text-ink-3"><Loader2 className="animate-spin" /></div>;
@@ -55,7 +95,7 @@ export default function Analytics() {
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
-            <p className="text-sm text-ink-2">How your WhatsApp channel and AI agent are performing.</p>
+            <p className="text-sm text-ink-2">Chats, calls and what people want: how your WhatsApp, Instagram and AI agents are doing.</p>
           </div>
           <AnalyticsSwitch on="chats" chats />
         </div>
@@ -114,6 +154,58 @@ export default function Analytics() {
             {s.days.map((d, i) => <div key={d.date} className="flex-1 text-center">{i % 2 === 0 ? new Date(d.date).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : ""}</div>)}
           </div>
         </section>
+
+        {s.insights && (
+          <>
+            <h2 className="mb-3 mt-8 text-lg font-semibold">What people want</h2>
+            <div className="mb-6 grid gap-4 lg:grid-cols-2">
+              <Breakdown title="Intent" sub="What each person is asking for, as the AI read it" rows={s.insights.intents} />
+              <Breakdown title="Top topics" sub="Tags the AI added to chats" rows={s.insights.tags} label={cap} />
+            </div>
+            <div className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Breakdown title="Priority" sub="Who to answer first" rows={[...s.insights.priority].sort((a, b) => a.label.localeCompare(b.label))} label={(x) => PRIORITY[x] ?? x} />
+              <Breakdown title="Urgency" rows={s.insights.urgency} label={cap} />
+              <Breakdown title="Mood" sub="How the conversation feels" rows={s.insights.sentiment} label={cap} />
+              <Breakdown title="Kind of enquiry" rows={s.insights.category} label={cap} />
+              <Breakdown title="Language" rows={s.insights.language} />
+              <Breakdown title="Channel" sub="Conversations by where they came in" rows={s.insights.channels} />
+            </div>
+          </>
+        )}
+
+        {profiles && profiles.length > 0 && (
+          <>
+            <h2 className="mb-3 mt-8 text-lg font-semibold">Contact profiles <span className="text-sm font-normal text-ink-3">· {profiles.length} people</span></h2>
+            <div className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Breakdown title="Interests" rows={tallyCodes(profiles, "interest")} />
+              <Breakdown title="How they know you" rows={tallyCodes(profiles, "association")} />
+              <Breakdown title="Stage" sub={`${profiles.filter((p) => p.handoff).length} handed to a person`} rows={Object.entries(profiles.reduce<Record<string, number>>((m, p) => ({ ...m, [p.stage || "new"]: (m[p.stage || "new"] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: STAGES[k]?.label ?? cap(k), count: n }))} />
+            </div>
+          </>
+        )}
+
+        {calls && (
+          <>
+            <div className="mb-3 mt-8 flex items-center gap-3">
+              <h2 className="text-lg font-semibold">AI voice calls <span className="text-sm font-normal text-ink-3">· last 30 days</span></h2>
+              <a href="/calls" className="ml-auto text-sm font-medium text-brand hover:underline">Full call analytics →</a>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                { label: "Calls", value: calls.calls30d.toLocaleString(), sub: `${calls.answered30d} answered${calls.live ? ` · ${calls.live} live now` : ""}` },
+                { label: "Answer rate", value: calls.answerRate == null ? "—" : `${Math.round(calls.answerRate * 100)}%`, sub: "of calls placed" },
+                { label: "Talk time", value: `${Math.round(calls.talkMs / 60_000)} min`, sub: "across answered calls" },
+                { label: "Call leads", value: calls.leads.toLocaleString(), sub: `${calls.hot} hot · ${calls.won} won · ${calls.followUpsDue} follow-ups due` },
+              ].map((x) => (
+                <div key={x.label} className="card p-4">
+                  <div className="text-xs font-medium text-ink-2">{x.label}</div>
+                  <div className="mt-1 text-2xl font-semibold tabular-nums">{x.value}</div>
+                  <div className="mt-0.5 text-xs text-ink-3">{x.sub}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
