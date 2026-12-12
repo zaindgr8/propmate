@@ -4,7 +4,9 @@ import { getCurrentUser } from "@/server/auth";
 import { Logo, LogoMark } from "@/components/logo";
 import { Icon, type IconName } from "@/components/icons";
 import { DemoVideo } from "@/components/demo-video";
-import { DashboardMock, HeroMock, InboxMock, PasteMock, TeamMock } from "@/components/landing-mocks";
+import { DashboardMock, InboxMock, PasteMock, TeamMock } from "@/components/landing-mocks";
+import { BoardViz, BrochureViz, CommissionViz, FairPriceViz, LiveLeadFeed, NovaViz, RotationViz, ScoreViz, VoiceCallViz } from "@/components/landing-live";
+import { Reveal } from "@/components/landing-motion";
 import { SITE, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -14,65 +16,87 @@ export const metadata: Metadata = {
   description: SITE.description,
 };
 
-const SOURCES = ["Property Finder", "Bayut", "Dubizzle", "Meta Ads", "Google Ads", "WhatsApp", "Instagram", "Your website", "Spreadsheets"];
+const SOURCES = ["Property Finder", "Bayut", "Dubizzle", "Meta Lead Ads", "Google Ads", "WhatsApp", "Instagram", "TikTok", "LinkedIn", "Your website", "Referrals", "Walk-ins", "QR codes", "Spreadsheets"];
 
 type Feature = { icon: IconName; title: string; body: string };
 
-const CRM: Feature[] = [
-  { icon: "inbox", title: "Every lead in one place", body: "Portals, ads, your website and walk-ins. The same buyer asking twice becomes one lead with the full history." },
-  { icon: "zap", title: "Shared out instantly", body: "Each new lead goes to the next agent with a call task. If nobody calls in time, it can pass to the next person." },
-  { icon: "flame", title: "Scored and prioritised", body: "Budget, source and detail give every lead a score, so agents call the best one first." },
-  { icon: "globe", title: "Off-plan and listings", body: "UAE off-plan projects with prices, payment plans and a map, next to your own listings." },
-  { icon: "file", title: "Brochures clients open", body: "AI writes a branded brochure with your logo and photo. You see when the client opens it." },
-  { icon: "wallet", title: "Deals and commission", body: "Record a booking once. Agent shares, co-broker splits and unpaid invoices are worked out for you." },
+/** The path a lead takes through Orqad; each step links to its section below. */
+const JOURNEY: { id: string; icon: IconName; title: string; body: string }[] = [
+  { id: "capture", icon: "inbox", title: "Capture", body: "Every portal, ad and chat in one list" },
+  { id: "routing", icon: "zap", title: "Assign", body: "Next agent in turn, call within 15 minutes" },
+  { id: "pipeline", icon: "funnel", title: "Follow up", body: "Board, tasks, timeline and AI briefs" },
+  { id: "listings", icon: "building", title: "Present", body: "Listings, off-plan and the fair price" },
+  { id: "brochures", icon: "file", title: "Share", body: "Branded brochures with open alerts" },
+  { id: "deals", icon: "wallet", title: "Get paid", body: "Deals, splits and collected commission" },
 ];
 
 const ENGAGE: Feature[] = [
-  { icon: "sparkles", title: "An AI agent that replies", body: "Trained on your projects, prices and FAQs. It answers, qualifies the lead and passes it to a person when needed." },
-  { icon: "chat", title: "One shared inbox", body: "WhatsApp, Instagram messages, story replies and comments, worked by the whole team together." },
-  { icon: "phone", title: "AI voice calls", body: "Call one lead or a whole list. Recordings, transcripts and outcomes are saved for you." },
-  { icon: "target", title: "Chats scored and assigned", body: "AI scores each WhatsApp chat and shares it out to whoever is free." },
+  { icon: "sparkles", title: "An AI agent on WhatsApp", body: "Trained on your projects and FAQs, with its own name, your business hours and an out-of-hours reply. It hands over to a person when the customer asks or gets frustrated." },
+  { icon: "chat", title: "One shared inbox", body: "WhatsApp and Instagram messages together, with assignment, internal notes and @mentions, a pipeline board and search across every conversation." },
+  { icon: "target", title: "Every chat scored", body: "AI scores each conversation from 0 to 100 against criteria you write, with priority, urgency, sentiment, language, the next step and suggested replies." },
+  { icon: "leads", title: "Chats shared out fairly", body: "Round-robin or least-busy, for all chats or only qualified or hot ones, with a limit per agent and only agents who are available." },
+  { icon: "smartphone", title: "Comment to DM on Instagram", body: "Someone comments a keyword on your post. They get a DM straight away and their comment gets a public reply." },
+  { icon: "phone", title: "AI voice calls", body: "Call one lead now, or a whole list from a spreadsheet. Recordings, transcripts and summaries are saved for every call." },
 ];
 
 const AI: Feature[] = [
-  { icon: "calendar", title: "Morning brief", body: "Who to call first, what is overdue and who on the team needs help." },
-  { icon: "file", title: "Lead brief", body: "Where a lead stands, which homes fit and what to do next." },
-  { icon: "chart", title: "Reports explained", body: "Which sources and agents win, and what to change." },
-  { icon: "chat", title: "Nova, your assistant", body: "Ask about your pipeline or tell it to do the work, in plain words." },
+  { icon: "calendar", title: "Morning brief and Plan my day", body: "Managers get who needs help and what is overdue. Agents get the calls to make first." },
+  { icon: "file", title: "Lead brief before every call", body: "Where the lead stands, which homes fit and what to say next." },
+  { icon: "layers", title: "Reads your documents", body: "Upload a RERA Form A, title deed, Oqood or permit, and AI fills in the listing. Owner details are left out." },
+  { icon: "chart", title: "Reports and team reviews", body: "AI explains which sources and agents win, and prepares a review before each one-to-one." },
 ];
 
+const MODELS = ["Claude", "ChatGPT", "Gemini", "Meta Llama", "DeepSeek", "Mistral", "Grok", "Qwen", "Kimi", "OpenRouter"];
+
 const DUBAI: [string, string][] = [
-  ["Portal leads", "Property Finder, Bayut and Dubizzle enquiries arrive through your own lead address."],
-  ["UAE phone numbers", "050, +971 and 00971 are matched as one person."],
-  ["Dirhams and Dubai time", "Budgets, commission, reports and reminders all follow the UAE."],
-  ["RERA broker cards", "Each agent's number is on their profile and their brochures."],
+  ["Portal leads", "Forward Property Finder, Bayut and Dubizzle enquiries to your lead address and each one becomes a lead."],
+  ["UAE phone numbers", "050, +971 and 00971 are matched as one person, so the same buyer is never two leads."],
+  ["Land Department prices", "Asking prices and rents compared with DLD registrations for the same community and bedrooms."],
+  ["Dirhams and Dubai time", "Budgets, commission, working hours, reminders and reports all follow the UAE."],
+  ["RERA and Trakheesi", "Each agent's RERA card is on their profile and brochures. Listings show when a permit is missing."],
+  ["Off-plan ready", "UAE off-plan projects with payment plans, unit prices, documents and a map, next to your own projects."],
+];
+
+const INTEGRATIONS: [string, string][] = [
+  ["Lead email address", "Portal enquiry emails become leads"],
+  ["Meta Lead Ads", "Facebook and Instagram forms"],
+  ["Google Ads", "Lead form extensions"],
+  ["WhatsApp Business", "Official Cloud API or Twilio"],
+  ["Webhooks", "Zapier, Make and n8n"],
+  ["REST API", "Send in leads from any tool"],
+  ["MCP connector", "Use Orqad from Claude or Cursor"],
+  ["CSV import and export", "Columns matched for you"],
+];
+
+const SAFE = [
+  "Every company's data is kept separate, with row-level security in the database",
+  "Agents see their own leads; heads and managers see only their own team",
+  "Nova asks before it changes anything, unless the owner says otherwise",
+  "AI keys are stored encrypted, and you can use your own",
+];
+
+const SOON: [string, string][] = [
+  ["Mobile app", "iOS and Android, with alerts for new leads. Orqad already works in your phone's browser."],
+  ["Portal publishing", "Send your listings to Property Finder, Bayut and Dubizzle."],
+  ["Direct portal connections", "Leads straight from the portals, in addition to the lead email address."],
+  ["KYC and AML", "A checklist and documents for every deal."],
 ];
 
 const STEPS: [string, string][] = [
   ["Create your workspace", "It takes under a minute. We call you to confirm your plan, usually within one working day."],
-  ["Bring your leads and team", "Import a spreadsheet, connect your portals and ads, and add your agents."],
-  ["Switch on Engage", "Connect WhatsApp and Instagram, tell us about your business, and your AI agent goes live."],
-];
-
-const SOON: [string, string][] = [
-  ["Mobile app", "iOS and Android, with alerts for new leads."],
-  ["Portal publishing", "Send your listings to Property Finder, Bayut and Dubizzle."],
-  ["KYC and AML", "A checklist and documents for every deal."],
-];
-
-const SAFE = [
-  "Every company's data is kept separate",
-  "Agents see their own leads; managers see their own team",
-  "Passwords are hashed and connections encrypted",
-  "Use your own Claude, ChatGPT or Gemini key for the CRM's AI",
+  ["Bring your leads and team", "Import a spreadsheet, connect your portals and ads, and add your agents and who they report to."],
+  ["Switch on Engage", "Connect WhatsApp and Instagram, tell the AI about your business, and it starts answering."],
 ];
 
 const FAQ = [
   { q: "What is the difference between the CRM and Engage?", a: "The CRM is where your team works leads, follow-ups, listings, deals and commission. Engage talks to customers: it answers WhatsApp and Instagram with an AI agent and makes AI voice calls. New people who contact you through Engage become leads in the CRM." },
   { q: "Do I need both?", a: "No. Most teams start with the CRM and switch on Engage when they want AI to answer customers. Both use the same sign-in." },
   { q: "Who is Orqad AI CRM for?", a: "Real estate brokerages, developers' sales teams and independent agents in Dubai and the wider UAE." },
-  { q: "Can I bring in leads from Property Finder, Bayut and Dubizzle?", a: "Yes. Forward portal enquiries to your company's lead address and each one becomes a lead. Meta and Google lead forms connect directly, and your website or any other tool can send leads too." },
-  { q: "Will the AI message customers without asking me?", a: "In the CRM, AI drafts and you send. In Engage, the AI agent replies to customers for you once you switch it on, and you can take over any chat." },
+  { q: "Can I bring in leads from Property Finder, Bayut and Dubizzle?", a: "Yes. Forward portal enquiries to your company's lead address and each one becomes a lead. Meta and Google lead forms connect directly, and your website or any other tool can send leads through webhooks or the API." },
+  { q: "What happens if an agent doesn't call a new lead?", a: "Every new lead comes with a call task due in 15 minutes. With lead rotation on, a lead nobody contacts in the time you set moves to the next agent, goes to a manager, or drops into a shared pool where any agent can take it. You choose, and you can count only working hours." },
+  { q: "How does the fair price check work?", a: "Orqad compares the asking price or rent with the median of Dubai Land Department registrations for the same community and number of bedrooms over the last 12 months. It only gives a view when there are enough deals to be fair: at least 20 sales or 30 rentals." },
+  { q: "Will the AI message customers without asking me?", a: "In the CRM, AI drafts and you send, and Nova asks before it changes anything. In Engage, the AI agent replies to customers for you once you switch it on, and you can take over any chat." },
+  { q: "Which AI does Orqad use?", a: "Use your company's own key for Claude, ChatGPT, Gemini or any compatible service, such as DeepSeek, Mistral or OpenRouter. Individual agents can add their own key too." },
   { q: "Can my agents see each other's leads?", a: "No. Agents see only their own. Heads and managers see the people who report to them, and owners see the whole company." },
   { q: "Where is my data stored?", a: "In a managed PostgreSQL database that only the Orqad server can read or write. Every company's data is kept separate." },
 ];
@@ -96,7 +120,7 @@ export default async function LandingPage() {
         applicationSubCategory: "Real estate CRM",
         operatingSystem: "Web",
         areaServed: "AE",
-        featureList: [...CRM, ...ENGAGE].map((f) => f.title),
+        featureList: [...JOURNEY.map((j) => `${j.title}: ${j.body}`), ...ENGAGE.map((f) => f.title), ...AI.map((f) => f.title)],
         publisher: { "@id": `${url}/#organization` },
       },
       {
@@ -118,7 +142,7 @@ export default async function LandingPage() {
   const h2 = "text-3xl font-extrabold leading-[1.08] text-balance md:text-5xl";
 
   return (
-    <div className="bg-cream text-ink">
+    <div className="overflow-x-clip bg-cream text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/90 backdrop-blur">
@@ -146,96 +170,200 @@ export default async function LandingPage() {
       </header>
 
       <main>
-        {/* Hero: a conversation in Engage becomes a lead in the CRM */}
-        <section className={`${wrap} grid grid-cols-1 items-center gap-10 pb-16 pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pb-20 lg:pt-14`}>
+        {/* Hero: leads arrive live, scored and handed out */}
+        <section className={`${wrap} grid grid-cols-1 items-center gap-12 pb-16 pt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-24 lg:pt-16`}>
           <div>
-            <h1 className="text-5xl font-extrabold leading-[1.02] tracking-[-0.04em] lg:text-7xl">
+            <p className="w-fit rounded-full border border-line bg-white px-3.5 py-1 text-sm font-semibold text-slate">The AI real estate CRM for Dubai and the UAE</p>
+            <h1 className="mt-5 text-5xl font-extrabold leading-[1.02] tracking-[-0.04em] lg:text-7xl">
               Where Business Meets Intelligence<span className="text-coral">.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-slate">
-              The AI real estate CRM for Dubai and the UAE. <strong className="text-violet">Engage</strong> answers your customers on
-              WhatsApp, Instagram and the phone. The <strong className="text-coral-dark">CRM</strong> turns them into deals.
+              Every lead from every portal lands in one list, scored and given to the next agent with a call due in 15 minutes.{" "}
+              <strong className="text-violet">Engage</strong> answers WhatsApp, Instagram and the phone. The{" "}
+              <strong className="text-coral-dark">CRM</strong> takes it to commission.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href={start.href} className={cta}>{start.label} <Icon name="arrowRight" /></Link>
               <a href="#demo" className="btn h-12 rounded-full border border-ink/20 px-6 text-base hover:bg-white">Watch the demo</a>
             </div>
+            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
+              {[["17", "lead sources tracked"], ["15 min", "call task on every new lead"], ["12 mo", "of DLD sales behind each price check"]].map(([n, l]) => (
+                <div key={l}><dt className="text-2xl font-extrabold md:text-3xl">{n}</dt><dd className="mt-1 text-sm leading-snug text-slate">{l}</dd></div>
+              ))}
+            </dl>
           </div>
-          <HeroMock />
+          <LiveLeadFeed />
         </section>
 
-        <section className="border-y border-line bg-white" aria-label="Where leads come from">
-          <div className={`${wrap} flex flex-wrap items-center justify-center gap-2 py-6`}>
-            <p className="mr-2 text-sm font-bold">Bring in leads from</p>
-            {SOURCES.map((s) => <span key={s} className="rounded-full border border-line bg-cream px-3.5 py-1 text-sm font-medium text-ink/80">{s}</span>)}
+        {/* Sources, moving */}
+        <section className="border-y border-line bg-white py-5" aria-label="Where leads come from">
+          <div className="flex items-center gap-6">
+            <p className="hidden shrink-0 pl-6 text-sm font-bold md:block">Bring in leads from</p>
+            <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+              <ul className="marquee flex w-max gap-2">
+                {[...SOURCES, ...SOURCES].map((s, i) => (
+                  <li key={i} aria-hidden={i >= SOURCES.length} className="whitespace-nowrap rounded-full border border-line bg-cream px-3.5 py-1 text-sm font-medium text-ink/80">{s}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
         {/* Product demo video */}
         <section id="demo" className="scroll-mt-16 py-16 lg:py-24" aria-labelledby="demo-title">
           <div className={wrap}>
-            <div className="mx-auto max-w-2xl text-center">
+            <Reveal className="mx-auto max-w-2xl text-center">
               <p className="text-sm font-bold uppercase tracking-[0.14em] text-coral-dark">See it in action</p>
               <h2 id="demo-title" className={`mt-3 ${h2}`}>Orqad AI in under two minutes</h2>
               <p className="mt-4 text-lg text-slate">
                 A walk through the real app: leads arriving from every portal, the dashboard, a lead&apos;s timeline, brochures sent on WhatsApp and deals closed.
               </p>
-            </div>
-            <div className="mx-auto mt-10 max-w-5xl">
+            </Reveal>
+            <Reveal className="mx-auto mt-10 max-w-5xl">
               <DemoVideo src="/video/orqad-demo.mp4" poster="/video/orqad-demo-poster.jpg" label="Orqad AI product demo" />
-            </div>
-            <div className="mt-8 flex justify-center">
-              <Link href={start.href} className={cta}>{start.label} <Icon name="arrowRight" /></Link>
-            </div>
+            </Reveal>
           </div>
         </section>
 
-        {/* CRM */}
-        <section id="crm" className="scroll-mt-16 py-16 lg:py-24">
+        {/* CRM: the path a lead takes */}
+        <section id="crm" className="scroll-mt-16 bg-white py-16 lg:py-24">
           <div className={wrap}>
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
-              <div>
-                <ProductPill name="CRM" className="bg-coral text-ink" />
-                <h2 className={`mt-4 ${h2}`}>Work every lead through to commission</h2>
-                <p className="mt-4 max-w-lg text-lg text-slate">
-                  The dashboard opens on the one call that matters most. Owners see what brings in revenue, and agents see what to do today.
-                </p>
-              </div>
-              <DashboardMock />
-            </div>
-            <ul className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {CRM.map((f) => <Item key={f.title} f={f} icon="bg-peach text-coral-dark" text="text-slate" />)}
-            </ul>
+            <Reveal className="max-w-3xl">
+              <ProductPill name="CRM" className="bg-coral text-ink" />
+              <h2 className={`mt-4 ${h2}`}>From first enquiry to collected commission</h2>
+              <p className="mt-4 text-lg text-slate">One place for the whole sale. Follow a lead through Orqad, step by step.</p>
+            </Reveal>
+            <ol className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+              {JOURNEY.map((j, i) => (
+                <Reveal as="li" key={j.id} delay={i * 70}>
+                  <a href={`#${j.id}`} className="group flex h-full flex-col rounded-2xl border border-line bg-cream p-4 transition hover:-translate-y-0.5 hover:border-coral hover:bg-white">
+                    <span className="flex items-center justify-between">
+                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-peach text-coral-dark transition group-hover:bg-coral group-hover:text-ink"><Icon name={j.icon} className="h-4 w-4" /></span>
+                      <span className="font-mono text-xs text-slate">0{i + 1}</span>
+                    </span>
+                    <span className="mt-3 font-bold">{j.title}</span>
+                    <span className="mt-0.5 text-sm leading-snug text-slate">{j.body}</span>
+                  </a>
+                </Reveal>
+              ))}
+            </ol>
           </div>
         </section>
+
+        <Dive
+          id="capture" step="01" eyebrow="Capture" title="Every lead in one list, never counted twice"
+          body="Portal emails, ad forms, chats, your website and spreadsheets all land in the same place. Each lead gets a score from what it tells you, so the best ones are called first."
+          points={[
+            "Portal enquiries arrive through your company's own lead email address",
+            "UAE numbers in any format are matched, so a repeat enquiry joins the existing lead",
+            "Find and merge duplicates that share a phone or email",
+            "Import a spreadsheet: columns, budgets like “1.8M” and community nicknames are understood",
+          ]}
+          visual={<ScoreViz />}
+        />
+        <Dive
+          id="routing" step="02" eyebrow="Assign" title="No lead waits. No lead gets lost." tone="cream" flip
+          body="Each new lead goes to the agent who has waited longest for one, with a call task due in 15 minutes. If nobody calls in time, Orqad acts for you."
+          points={[
+            "Pass it to the next agent, up to a limit you set",
+            "Or send it to a manager, or to a shared pool where the first agent to take it wins",
+            "Count only your working hours, in Dubai time",
+            "Old leads with no activity get a reminder, so nobody goes cold",
+          ]}
+          visual={<RotationViz />}
+        />
+        <Dive
+          id="pipeline" step="03" eyebrow="Follow up" title="Every client on one page, every lead on one board"
+          body="Drag leads from New to Won, or work the table. Calls, WhatsApps, emails and viewings sit on one timeline, with the next task always set."
+          points={[
+            "Quick views: not called yet, hot, no activity in 3 days, close to closing, unassigned",
+            "Save your own views or share them with the team; edit and export in bulk",
+            "Say or type what happened after a call, and AI logs it and sets the next task",
+            "Tasks, call-backs, site visits and a calendar, for you or your team",
+          ]}
+          visual={<BoardViz />}
+        />
+        <Dive
+          id="listings" step="04" eyebrow="Present" title="Price it right, with Land Department proof" tone="cream" flip
+          body="Every listing and brochure shows how the price compares with what really sold nearby. Orqad compares it with the median of DLD sales for the same community and bedrooms over the last 12 months."
+          points={[
+            "A view is given only when there are at least 20 sales or 30 rentals",
+            "Listings with leads that match, and ready-made text to share on WhatsApp",
+            "Explore UAE off-plan projects on a map, with payment plans, unit prices and documents",
+            "Your own projects, with units marked available, reserved or sold",
+          ]}
+          visual={<FairPriceViz />}
+        />
+        <Dive
+          id="brochures" step="05" eyebrow="Share" title="Know the moment they open your brochure"
+          body="Build a brochure with your logo, your photo and your RERA card for any off-plan project, then send the link on WhatsApp. When the client opens it, you get an alert. That's when you call."
+          points={[
+            "Choose from 12 sections: prices, payment plan, floor plans, location, the developer and more",
+            "AED or USD, your brand colours and a personal letter to the client",
+            "AI writes the “why this project” part, and you check it before sharing",
+            "Each open is added to the lead's timeline",
+          ]}
+          visual={<BrochureViz />}
+        />
+        <Dive
+          id="deals" step="06" eyebrow="Get paid" title="Commission worked out, not argued over" tone="cream" flip
+          body="Record a sale, off-plan booking or rental once. The co-broker's share comes off first, then the rest splits between the agent and the company, and you follow it from booked to collected."
+          points={[
+            "Paste a booking form and AI fills in the deal",
+            "See what is booked, invoiced and collected at a glance",
+            "Top closers ranked by commission booked",
+          ]}
+          visual={<CommissionViz />}
+        />
 
         {/* Engage */}
         <section id="engage" className="checker scroll-mt-16 bg-ink py-16 text-white lg:py-24">
           <div className={wrap}>
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-              <div className="lg:order-2">
-                <ProductPill name="Engage" className="bg-violet text-white" />
-                <h2 className={`mt-4 ${h2}`}>Answer customers in seconds, day or night</h2>
-                <p className="mt-4 max-w-lg text-lg text-white/70">
-                  Your AI agent replies on WhatsApp and Instagram, and calls leads by phone. New enquiries go straight into the CRM with an agent assigned.
-                </p>
-              </div>
-              <InboxMock />
+            <Reveal className="max-w-3xl">
+              <ProductPill name="Engage" className="bg-violet text-white" />
+              <h2 className={`mt-4 ${h2}`}>Answer every customer in seconds, day or night</h2>
+              <p className="mt-4 text-lg text-white/70">
+                Your AI agent replies on WhatsApp and Instagram, and calls leads by phone. Everyone new who gets in touch becomes a lead in the CRM, scored and assigned.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <Reveal><InboxMock /></Reveal>
+              <Reveal delay={120}><VoiceCallViz /></Reveal>
             </div>
-            <ul className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-              {ENGAGE.map((f) => <Item key={f.title} f={f} icon="bg-violet text-white" text="text-white/70" />)}
+            <ul className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+              {ENGAGE.map((f) => (
+                <li key={f.title} className="bg-ink p-6">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet text-white"><Icon name={f.icon} className="h-5 w-5" /></span>
+                  <h3 className="mt-4 font-bold">{f.title}</h3>
+                  <p className="mt-1 text-white/70">{f.body}</p>
+                </li>
+              ))}
             </ul>
           </div>
         </section>
 
         {/* AI */}
-        <section id="ai" className="scroll-mt-16 bg-white py-16 lg:py-24">
+        <section id="ai" className="scroll-mt-16 py-16 lg:py-24">
           <div className={wrap}>
-            <div className="max-w-2xl">
-              <h2 className={h2}>Let AI do the typing</h2>
-              <p className="mt-4 text-lg text-slate">Paste a chat, an email or a booking form, or say what happened after a call. AI fills in the form and you check it.</p>
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
+              <Reveal>
+                <p className="text-sm font-bold uppercase tracking-[0.14em] text-violet">Nova, your assistant</p>
+                <h2 className={`mt-3 ${h2}`}>Tell Nova. It does the work.</h2>
+                <p className="mt-4 text-lg text-slate">
+                  Ask about your pipeline, or tell Nova to find leads, reassign them, set tasks and targets, or search off-plan projects, in plain words. It works with your permissions and asks before it changes anything.
+                </p>
+                <p className="mt-6 text-sm font-bold">Works with the AI you choose</p>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {MODELS.map((m) => <li key={m} className="rounded-full border border-line bg-white px-3 py-1 text-sm font-medium">{m}</li>)}
+                </ul>
+              </Reveal>
+              <Reveal delay={120}><NovaViz /></Reveal>
             </div>
-            <div className="mt-8"><PasteMock /></div>
+            <Reveal className="mt-14">
+              <h3 className="text-2xl font-extrabold">Let AI do the typing</h3>
+              <p className="mt-2 max-w-2xl text-slate">Paste a chat, an email or a booking form, or say what happened after a call. AI fills in the form and you check it.</p>
+              <div className="mt-6"><PasteMock /></div>
+            </Reveal>
             <ul className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
               {AI.map((f) => <Item key={f.title} f={f} icon="bg-violet-soft text-violet" text="text-slate" />)}
             </ul>
@@ -243,30 +371,68 @@ export default async function LandingPage() {
         </section>
 
         {/* Team */}
-        <section id="team" className="scroll-mt-16 py-16 lg:py-24">
-          <div className={`${wrap} grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14`}>
-            <div>
-              <h2 className={h2}>See how every team is doing</h2>
-              <p className="mt-4 max-w-lg text-lg text-slate">
-                Set who reports to whom. Each head and manager sees their own team&apos;s calls, site visits, deals, targets and daily activity, with an AI review before the next one-to-one.
-              </p>
+        <section id="team" className="scroll-mt-16 bg-white py-16 lg:py-24">
+          <div className={wrap}>
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+              <Reveal>
+                <p className="text-sm font-bold uppercase tracking-[0.14em] text-coral-dark">Teams and reports</p>
+                <h2 className={`mt-3 ${h2}`}>See how every team is doing</h2>
+                <p className="mt-4 max-w-lg text-lg text-slate">
+                  The dashboard opens on the one call that matters most. Owners see what brings in revenue; heads and managers see their own team.
+                </p>
+                <ul className="mt-6 space-y-3">
+                  {[
+                    "How many leads were called within 15 minutes",
+                    "Monthly targets for calls, site visits and deals",
+                    "Daily check-in and check-out, and the work each person logged",
+                    "Reports by agent and by source, with lost reasons, to see which portals and ads bring deals",
+                  ].map((p) => <li key={p} className="flex items-start gap-3"><Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-coral-dark" /> {p}</li>)}
+                </ul>
+              </Reveal>
+              <Reveal delay={120}><DashboardMock /></Reveal>
             </div>
-            <TeamMock />
+            <div className="mt-14 grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
+              <Reveal className="lg:order-2">
+                <h3 className="text-2xl font-extrabold">Everyone sees what they should, and nothing more</h3>
+                <p className="mt-3 text-slate">
+                  Set who reports to whom across Sales, Off-plan, Leasing, Telesales and Marketing. Support staff can help without taking leads.
+                </p>
+              </Reveal>
+              <Reveal><TeamMock /></Reveal>
+            </div>
           </div>
         </section>
 
         {/* Dubai */}
-        <section id="dubai" className="scroll-mt-16 bg-coral py-16">
+        <section id="dubai" className="scroll-mt-16 bg-coral py-16 lg:py-20">
           <div className={wrap}>
             <h2 className={`${h2} max-w-3xl`}>Built for how Dubai sells property</h2>
-            <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-              {DUBAI.map(([t, d]) => (
-                <div key={t} className="border-t-2 border-ink pt-4">
+            <dl className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {DUBAI.map(([t, d], i) => (
+                <Reveal key={t} delay={i * 60} className="border-t-2 border-ink pt-4">
                   <dt className="text-lg font-bold">{t}</dt>
                   <dd className="mt-1 text-ink/85">{d}</dd>
-                </div>
+                </Reveal>
               ))}
             </dl>
+          </div>
+        </section>
+
+        {/* Integrations */}
+        <section className="py-16 lg:py-24">
+          <div className={wrap}>
+            <Reveal className="max-w-2xl">
+              <h2 className={h2}>Connects to the tools you already use</h2>
+              <p className="mt-4 text-lg text-slate">Leads come in on their own, and your data goes where you need it.</p>
+            </Reveal>
+            <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {INTEGRATIONS.map(([t, d], i) => (
+                <Reveal as="li" key={t} delay={i * 50} className="rounded-2xl border border-line bg-white p-5">
+                  <p className="font-bold">{t}</p>
+                  <p className="mt-1 text-sm text-slate">{d}</p>
+                </Reveal>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -276,16 +442,16 @@ export default async function LandingPage() {
             <h2 className={h2}>Getting started</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {STEPS.map(([t, d], i) => (
-                <li key={t} className="rounded-3xl bg-cream p-6">
+                <Reveal as="li" key={t} delay={i * 80} className="rounded-3xl bg-cream p-6">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-ink font-bold text-white">{i + 1}</span>
                   <h3 className="mt-4 text-lg font-bold">{t}</h3>
                   <p className="mt-1 text-slate">{d}</p>
-                </li>
+                </Reveal>
               ))}
             </ol>
             <div className="mt-14 grid gap-10 lg:grid-cols-2 lg:gap-14">
               <div>
-                <h3 className="text-2xl font-extrabold">Your data stays yours</h3>
+                <h3 className="flex items-center gap-2 text-2xl font-extrabold"><Icon name="shield" className="h-6 w-6 text-coral-dark" /> Your data stays yours</h3>
                 <ul className="mt-4 space-y-3">
                   {SAFE.map((p) => (
                     <li key={p} className="flex items-start gap-3"><Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-coral-dark" /> {p}</li>
@@ -323,9 +489,10 @@ export default async function LandingPage() {
         </section>
 
         <section className={`${wrap} pb-16`}>
-          <div className="rounded-[2rem] bg-ink px-6 py-14 text-center text-white md:px-12">
-            <span className="inline-block"><LogoMark size={56} /></span>
+          <div className="checker rounded-[2rem] bg-ink px-6 py-14 text-center text-white md:px-12">
+            <span className="inline-block float-y"><LogoMark size={56} /></span>
             <h2 className={`mx-auto mt-5 max-w-3xl ${h2}`}>Answer faster. Close more.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-white/70">Every lead called on time, every price backed by real sales, every commission accounted for.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href={start.href} className="btn h-12 rounded-full bg-coral px-6 text-base text-ink hover:bg-white">{start.label} <Icon name="arrowRight" /></Link>
               {!session && <Link href="/login" className="btn h-12 rounded-full border border-white/30 px-6 text-base hover:bg-white/10">Sign in</Link>}
@@ -340,6 +507,7 @@ export default async function LandingPage() {
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <a href="#crm" className="hover:text-ink">CRM</a>
             <a href="#engage" className="hover:text-ink">Engage</a>
+            <Link href="/market-data" className="hover:text-ink">Market data</Link>
             <Link href="/privacy" className="hover:text-ink">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-ink">Terms of Service</Link>
             <Link href="/data-deletion" className="hover:text-ink">Data Deletion</Link>
@@ -349,6 +517,27 @@ export default async function LandingPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** One step of the CRM journey: words on one side, a live picture on the other. */
+function Dive({ id, step, eyebrow, title, body, points, visual, flip = false, tone = "white" }: { id: string; step: string; eyebrow: string; title: string; body: string; points: string[]; visual: React.ReactNode; flip?: boolean; tone?: "white" | "cream" }) {
+  return (
+    <section id={id} className={`scroll-mt-16 py-14 lg:py-20 ${tone === "white" ? "bg-white" : "bg-cream"}`}>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 md:px-6 lg:grid-cols-2 lg:gap-16">
+        <Reveal className={flip ? "lg:order-2" : ""}>
+          <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.14em] text-coral-dark">
+            <span className="font-mono tracking-normal text-slate">{step}</span><span className="h-px w-8 bg-coral" />{eyebrow}
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold leading-[1.1] text-balance md:text-4xl">{title}</h2>
+          <p className="mt-4 text-lg text-slate">{body}</p>
+          <ul className="mt-6 space-y-3">
+            {points.map((p) => <li key={p} className="flex items-start gap-3"><Icon name="check" className="mt-1 h-4 w-4 shrink-0 text-coral-dark" /> {p}</li>)}
+          </ul>
+        </Reveal>
+        <Reveal delay={120}>{visual}</Reveal>
+      </div>
+    </section>
   );
 }
 

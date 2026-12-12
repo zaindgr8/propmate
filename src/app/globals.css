@@ -251,3 +251,30 @@ h3 {
 .nav-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100; pointer-events: none; background: #ff7b5c; transform-origin: left; animation: nav-progress 8s cubic-bezier(0.05, 0.7, 0.2, 1) forwards; }
 @keyframes nav-progress { from { transform: scaleX(0.08); } to { transform: scaleX(0.95); } }
 @media (prefers-reduced-motion: reduce) { .nav-progress { animation: none; } }
+
+/* ---------- Landing page motion (all switched off for reduced motion) ---------- */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal[data-shown] { opacity: 1; transform: none; }
+.reveal .grow-x { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s; }
+.reveal[data-shown] .grow-x { transform: scaleX(1); }
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { animation: marquee 40s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(255 123 92 / 0.55); } 100% { box-shadow: 0 0 0 12px rgb(255 123 92 / 0); } }
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+@keyframes blink { 50% { opacity: 0; } }
+.caret::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: blink 1s step-end infinite; }
+
+@keyframes float-y { 50% { transform: translateY(-6px); } }
+.float-y { animation: float-y 5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal .grow-x { opacity: 1; transform: none; transition: none; }
+  .marquee, .pop-in, .pulse-ring, .float-y, .caret::after { animation: none; }
+}
