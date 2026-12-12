@@ -90,6 +90,20 @@ export function scoreLead(input: LeadInput): number {
   return Math.min(100, score);
 }
 
+/** Sources the AI agent talks to herself: the chat is in the Engage inbox. */
+export const AI_FIRST_SOURCES: LeadSource[] = ["whatsapp", "instagram"];
+
+/** With "AI first" on, how long a new chat stays with the AI agent before an agent gets it anyway. Null = assign now. */
+export async function aiHoldFor(db: DB, orgId: string, source: LeadSource | undefined, now = new Date()): Promise<Date | null> {
+  if (!source || !AI_FIRST_SOURCES.includes(source)) return null;
+  const [r] = await db
+    .select({ on: schema.leadRotation.aiFirst, minutes: schema.leadRotation.aiMinutes })
+    .from(schema.leadRotation)
+    .where(eq(schema.leadRotation.orgId, orgId))
+    .limit(1);
+  return r?.on ? new Date(now.getTime() + Math.max(5, r.minutes) * 60_000) : null;
+}
+
 /** Pick the next agent by round-robin: the active agent assigned longest ago. */
 export async function pickNextAgent(db: DB, orgId: string): Promise<string | null> {
   const [next] = await db
@@ -166,8 +180,10 @@ export async function ingestLead(
       }
     }
 
-    // 2. Assign (explicit assignee wins, otherwise round-robin).
-    const assignedToId = input.assignedToId ?? (bulk?.unassigned ? null : await pickNextAgent(tx as unknown as DB, orgId));
+    // 2. Assign (explicit assignee wins, otherwise round-robin). With "AI first" on, a new chat
+    //    waits for the AI agent instead, who hands it over once she has the details (leads/freya.ts).
+    const aiHoldUntil = input.assignedToId || bulk ? null : await aiHoldFor(tx as unknown as DB, orgId, input.source);
+    const assignedToId = input.assignedToId ?? (bulk?.unassigned || aiHoldUntil ? null : await pickNextAgent(tx as unknown as DB, orgId));
     const status = input.status ?? "new";
     const open = status !== "won" && status !== "lost";
     const at = input.createdAt ?? new Date();
@@ -192,6 +208,7 @@ export async function ingestLead(
         score: scoreLead(normalized),
         assignedToId,
         assignedAt: assignedToId ? new Date() : null,
+        aiHoldUntil,
         // Imported leads are history, not fresh enquiries: rotation leaves them alone.
         rotationDone: !!bulk,
         firstResponseAt: status !== "new" ? at : null,

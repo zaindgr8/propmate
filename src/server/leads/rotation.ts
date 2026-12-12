@@ -13,6 +13,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, notInArray, sql } from "drizzle-orm";
 import * as schema from "../db/schema.ts";
 import type { DB } from "./core.ts";
+import { releaseExpiredHolds } from "./freya.ts";
 
 const DUBAI_MS = 4 * 3_600_000; // UTC+4, no daylight saving
 const MIN = 60_000;
@@ -272,6 +273,8 @@ export async function runRotation(db: DB, orgId: string, opts: { force?: boolean
 
 /** Run rotation for every company that has it switched on (for the cron route). */
 export async function runRotationForAll(db: DB, now = new Date()) {
+  // Leads the AI agent held past her time limit go to an agent first, so rotation can time them.
+  await releaseExpiredHolds(db, now).catch((e) => console.error("[ai-first]", e instanceof Error ? e.message : e));
   const orgs = await db.select({ orgId: schema.leadRotation.orgId }).from(schema.leadRotation).where(eq(schema.leadRotation.enabled, true));
   const results: Record<string, RotationSummary> = {};
   for (const o of orgs) results[o.orgId] = await runRotation(db, o.orgId, { now });

@@ -16,6 +16,9 @@ import { targetLabel } from "@/server/ai/providers";
 import { getBrand } from "@/server/brand";
 import { BrandStyleForm, ImageUpload } from "./brand-form";
 import { RotationForm, type RotationValues } from "./rotation-form";
+import { AiFirst } from "./ai-first";
+import { orgHasProduct } from "@/server/products";
+import { getSettings as engageSettings } from "@/engage/lib/whatsapp/store";
 import { AccountForms } from "./account-form";
 import { formatPhone } from "@/lib/labels";
 import { ROUTES } from "@/server/api/rest";
@@ -202,6 +205,11 @@ export default async function SettingsPage() {
           Fast replies win deals. If the agent who gets a new lead doesn&apos;t call, WhatsApp or email in time, Orqad AI CRM passes it on automatically, and tells both of them.
           Leads in the <Link href="/leads/pool" className="text-brand hover:underline">lead pool</Link> go to whoever takes them first.
         </p>
+        {orgHasProduct(session.org, "engage") && (
+          <div className="mb-5">
+            <AiFirst on={rot?.aiFirst ?? false} minutes={rot?.aiMinutes ?? 30} rotationOn={rotation.enabled} agentName={await aiAgentName()} canEdit={manager} />
+          </div>
+        )}
         <RotationForm
           current={rotation}
           canEdit={manager}
@@ -248,4 +256,13 @@ export default async function SettingsPage() {
       </section>
     </>
   );
+}
+
+/** The name the company gave its AI agent in Engage (Freya unless renamed). */
+async function aiAgentName() {
+  try {
+    return (await engageSettings()).agentName?.trim() || "Freya";
+  } catch {
+    return "Freya";
+  }
 }

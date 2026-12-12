@@ -4,6 +4,7 @@ import { db, schema } from "../db";
 import { canManage } from "../auth";
 import { canSee, type Session } from "../team";
 import { leadScope } from "./access";
+import { boardStages } from "@/lib/boards";
 
 const L = schema.leads;
 
@@ -22,6 +23,8 @@ export async function changeStatus(session: Session, ids: string[], status: sche
       .set({
         status,
         lostReason,
+        // A new status leaves the company's own column (moveToColumn puts it back where asked).
+        stage: null,
         updatedAt: now,
         lastActivityAt: now,
         ...(status !== "new" ? { firstResponseAt: sql`coalesce(${L.firstResponseAt}, ${now.toISOString()}::timestamptz)` } : {}),
@@ -104,4 +107,17 @@ export async function deleteLeads(session: Session, ids: string[]): Promise<numb
   if (!gone.length) return 0;
   await db.delete(L).where(and(eq(L.orgId, session.org.id), inArray(L.id, gone.map((l) => l.id))));
   return gone.length;
+}
+
+/** Moves leads to a board column: its status, plus the company's own column inside that status. */
+export async function moveToColumn(session: Session, ids: string[], column: string, reason: schema.LostReason | null): Promise<number> {
+  const stages = boardStages(session.org.boards, "crm");
+  const col = stages.find((s) => s.key === column);
+  if (!col) return 0;
+  const stage = col.key === col.base ? null : col.key;
+  const leads = await mine(session, ids);
+  const n = await changeStatus(session, ids, col.base as schema.LeadStatus, reason);
+  const restage = leads.filter((l) => (l.stage ?? null) !== stage || l.status !== col.base).map((l) => l.id);
+  if (restage.length) await db.update(L).set({ stage, updatedAt: new Date() }).where(inArray(L.id, restage));
+  return Math.max(n, restage.length);
 }

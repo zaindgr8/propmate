@@ -2,6 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import { db } from "@/server/db";
 import { ingestLead } from "@/server/leads/core";
+import { handOverChat } from "@/server/leads/freya";
+import type { Lead } from "../whatsapp/types";
 
 // Engage runs inside Orqad AI CRM: new WhatsApp chats, Instagram DMs and voice-call contacts
 // go straight into the company's CRM Leads (de-duplicated, scored and assigned like any lead).
@@ -30,4 +32,27 @@ export const pushLeadToCrm = (link: CrmLink | undefined, lead: CrmLead) => pushL
 /** Run a push after the response when there is a request, or straight away when there isn't. */
 export function later(fn: () => Promise<unknown>) {
   try { after(fn); } catch { void fn(); }
+}
+
+/**
+ * AI first: the AI agent has what the team needs (or handed the chat to a person), so the CRM lead
+ * she was holding goes to the next agent in turn, with her notes. Does nothing if it wasn't held.
+ */
+export async function handOverToTeam(link: CrmLink | undefined, conversationId: string, why: string, notes?: string) {
+  if (!link?.orgId) return;
+  try {
+    await handOverChat(db, link.orgId, conversationId, why, notes);
+  } catch (e) {
+    console.error("[crm] hand-over failed", e instanceof Error ? e.message : e);
+  }
+}
+
+/** What the AI agent found out, as a short note for the agent who takes over. */
+export function leadNotes(lead: Lead | undefined): string {
+  if (!lead) return "";
+  const rows: [string, string | undefined][] = [
+    ["Wants", lead.intent], ["Interested in", lead.interest], ["Budget", lead.budget], ["Email", lead.email],
+    ["Summary", lead.summary], ["Next step", lead.nextStep],
+  ];
+  return rows.filter(([, v]) => v?.trim()).map(([k, v]) => `${k}: ${v!.trim()}`).join("\n");
 }

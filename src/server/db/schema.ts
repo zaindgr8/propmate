@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Boards } from "../../lib/boards";
 import { sql } from "drizzle-orm";
 
 // ---------- Enums ----------
@@ -134,6 +135,8 @@ export const organizations = pgTable("organizations", {
   products: text("products").array().notNull().default(sql`ARRAY['crm']::text[]`),
   /** Orqad AI SEO: most this company may spend on SEO data (DataForSEO) each calendar month, in US dollars. */
   seoMonthlyLimitUsd: integer("seo_monthly_limit_usd").notNull().default(25),
+  /** The company's own lead board and Engage pipeline columns (see lib/boards.ts). Empty = the default template. */
+  boards: jsonb("boards").$type<Boards>().notNull().default(sql`'{}'::jsonb`),
   ...timestamps,
 });
 
@@ -175,6 +178,8 @@ export const leads = pgTable(
     email: text("email"),
     source: leadSourceEnum("source").notNull().default("other"),
     status: leadStatusEnum("status").notNull().default("new"),
+    /** The company's own board column the lead sits in, inside its status (see lib/boards.ts). Null = the status's own column. */
+    stage: text("stage"),
     purpose: purposeEnum("purpose").notNull().default("buy"),
     propertyType: text("property_type"),
     area: text("area"),
@@ -196,6 +201,8 @@ export const leads = pgTable(
     rotationDone: boolean("rotation_done").notNull().default(false),
     /** In the shared lead pool since (unassigned, any agent can take it). */
     pooledAt: timestamp("pooled_at", { withTimezone: true }),
+    /** With the AI agent (Freya) until she hands over, or until this time at the latest. Null = with the team. */
+    aiHoldUntil: timestamp("ai_hold_until", { withTimezone: true }),
     firstResponseAt: timestamp("first_response_at", { withTimezone: true }),
     lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
     ...timestamps,
@@ -230,6 +237,10 @@ export const leadRotation = pgTable("lead_rotation", {
   /** Re-engage open leads with no activity for this many days (null = off). */
   staleDays: integer("stale_days"),
   staleAction: staleActionEnum("stale_action").notNull().default("remind"),
+  /** AI first: new WhatsApp and Instagram chats stay with the AI agent until she has the key details, then go to an agent. */
+  aiFirst: boolean("ai_first").notNull().default(false),
+  /** Longest the AI agent keeps a lead before an agent gets it anyway. */
+  aiMinutes: integer("ai_minutes").notNull().default(30),
   lastRunAt: timestamp("last_run_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

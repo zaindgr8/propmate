@@ -12,6 +12,7 @@ import { formatBudget, formatPhone, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS,
 import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
 import { PageHeader } from "@/components/ui";
 import { LeadBoard } from "./lead-board";
+import { boardStages, columnOf } from "@/lib/boards";
 import { LeadTable } from "./lead-table";
 import { ViewBar } from "./view-bar";
 
@@ -30,14 +31,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const where = leadWhere(session, query);
 
   // Each column's newest cards: numbered within their stage, in the order the page is sorted.
-  const place = sql<number>`row_number() over (partition by ${L.status} order by ${sql.join(leadOrder(query), sql`, `)})`;
+  const place = sql<number>`row_number() over (partition by ${L.status}, coalesce(${L.stage}, '') order by ${sql.join(leadOrder(query), sql`, `)})`;
   const ranked = board ? db.select({ id: sql<string>`${L.id}`.as("ranked_id"), place: place.as("place") }).from(L).where(where).as("ranked") : null;
 
   const [rows, stages, agents, views, pooled, duplicates] = await Promise.all([
     ranked
       ? db.select({ lead: L, agentName: schema.users.name }).from(L).innerJoin(ranked, sql`${ranked.id} = ${L.id}`).leftJoin(schema.users, eq(schema.users.id, L.assignedToId)).where(sql`${ranked.place} <= ${PER_COLUMN}`).orderBy(...leadOrder(query))
       : db.select({ lead: L, agentName: schema.users.name }).from(L).leftJoin(schema.users, eq(schema.users.id, L.assignedToId)).where(where).orderBy(...leadOrder(query)).limit(PER_PAGE).offset((query.page - 1) * PER_PAGE),
-    db.select({ status: L.status, n: count(), value: sql<number>`coalesce(sum(coalesce(${L.budgetMax}, ${L.budgetMin})) filter (where ${L.purpose} = 'buy'), 0)`.mapWith(Number) }).from(L).where(where).groupBy(L.status),
+    db.select({ status: L.status, stage: L.stage, n: count(), value: sql<number>`coalesce(sum(coalesce(${L.budgetMax}, ${L.budgetMin})) filter (where ${L.purpose} = 'buy'), 0)`.mapWith(Number) }).from(L).where(where).groupBy(L.status, L.stage),
     manager
       ? db.select({ id: schema.users.id, name: schema.users.name, isActive: schema.users.isActive }).from(schema.users).where(and(eq(schema.users.orgId, session.org.id), inTeam(session, schema.users.id))).orderBy(schema.users.name)
       : [],
@@ -47,7 +48,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   ]);
   const total = stages.reduce((a, s) => a + s.n, 0);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const statuses = schema.leadStatusEnum.enumValues.filter((s) => !query.status || s === query.status);
+  const columns = boardStages(session.org.boards, "crm");
+  const visible = columns.filter((c) => !c.hidden && (!query.status || c.base === query.status));
+  const perColumn = new Map<string, { n: number; value: number }>();
+  for (const s of stages) {
+    const k = columnOf(columns, s.status, s.stage);
+    const c = perColumn.get(k) ?? { n: 0, value: 0 };
+    perColumn.set(k, { n: c.n + s.n, value: c.value + s.value });
+  }
   const currency = session.org.currency;
 
   const show = rows.map(({ lead: l, agentName }) => ({
@@ -58,8 +66,9 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
     budget: formatBudget(l.budgetMin, l.budgetMax, currency),
     source: SOURCE_LABELS[l.source],
     status: l.status,
+    column: columnOf(columns, l.status, l.stage),
     score: l.score,
-    agent: agentName,
+    agent: agentName ?? (l.aiHoldUntil ? "AI agent" : null),
     ago: timeAgo(l.lastActivityAt),
   }));
 
@@ -119,7 +128,9 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
           query={query}
           currency={currency}
           cards={show}
-          columns={statuses.map((status) => { const s = stages.find((x) => x.status === status); return { status, count: s?.n ?? 0, value: s?.value ?? 0 }; })}
+          stages={columns}
+          columns={visible.map((c) => ({ ...c, count: perColumn.get(c.key)?.n ?? 0, value: perColumn.get(c.key)?.value ?? 0 }))}
+          canEdit={manager}
         />
       ) : (
         <>

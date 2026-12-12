@@ -6,6 +6,7 @@ import { sb, sbAll, q } from "../supabase";
 import { autoAssign } from "./assign";
 import { bindWorkspace, workspaceId } from "../tenant/context";
 import { currentWorkspace } from "../tenant/workspaces";
+import { handOverToTeam, leadNotes } from "../orqad/bridge";
 
 
 // ---------- Gemini ----------
@@ -187,6 +188,10 @@ export async function analyzeLead(conversationId: string): Promise<Lead | undefi
   await updateConversation(conversationId, { lead });
   // Rules that only assign qualified / hot chats can act now that we know the stage.
   await autoAssign(conversationId).catch((err) => console.error("[assign]", err instanceof Error ? err.message : err));
+  // AI first: once the chat is qualified, the CRM lead the AI agent was holding goes to the next agent.
+  if (lead.stage === "qualified" || lead.stage === "hot") {
+    await handOverToTeam((await currentWorkspace())?.config.crm, conversationId, lead.stage === "hot" ? "the lead is hot" : "the lead is qualified", leadNotes(lead));
+  }
   return lead;
 }
 

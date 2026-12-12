@@ -4,6 +4,8 @@ import type { Message, Settings } from "./types";
 import { getConversation, getMessages, getSettings, logAgentEvent, updateConversation } from "./store";
 import { sendMessage } from "./send";
 import { bindWorkspace, workspaceId } from "../tenant/context";
+import { currentWorkspace } from "../tenant/workspaces";
+import { handOverToTeam, leadNotes } from "../orqad/bridge";
 
 const HANDOFF = "[[HANDOFF]]";
 
@@ -97,6 +99,9 @@ async function handoff(conversationId: string, reason: string, notifyCustomer: b
   const s = await getSettings();
   await updateConversation(conversationId, { aiEnabled: false, needsHuman: true, handoffReason: reason });
   await logAgentEvent({ conversationId, type: "handoff", detail: reason });
+  // AI first: the CRM lead she was holding goes to the next agent now.
+  const conv = await getConversation(conversationId);
+  await handOverToTeam((await currentWorkspace())?.config.crm, conversationId, `the customer needs a person (${reason})`, leadNotes(conv?.lead));
   if (notifyCustomer && s.handoffMessage) await sendMessage({ to: conversationId, body: s.handoffMessage, author: "ai" });
 }
 

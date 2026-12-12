@@ -60,3 +60,15 @@ export async function saveRotationAction(_: RotationState, fd: FormData): Promis
   revalidatePath("/leads");
   return { ok: v.enabled ? "Saved. Lead rotation is on." : "Saved. Lead rotation is off." };
 }
+
+/** AI first: new WhatsApp and Instagram chats stay with the AI agent until she hands them to an agent. */
+export async function saveAiFirstAction(on: boolean, minutes: number): Promise<{ error?: string; ok?: string }> {
+  const session = await requireUser();
+  if (!canManage(session.user.role)) return { error: "Only owners and managers can change this." };
+  const m = z.number().int().min(5).max(24 * 60).safeParse(minutes);
+  if (!m.success) return { error: "Pick a time limit." };
+  const values = { aiFirst: on, aiMinutes: m.data, updatedAt: new Date() };
+  await db.insert(schema.leadRotation).values({ orgId: session.org.id, ...values }).onConflictDoUpdate({ target: schema.leadRotation.orgId, set: values });
+  revalidatePath("/settings");
+  return { ok: on ? "AI first is on." : "AI first is off. New chats go straight to your agents." };
+}
