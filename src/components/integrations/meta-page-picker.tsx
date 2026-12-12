@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { pickFacebookPageAction } from "@/app/(app)/(crm)/integrations/connect/meta-actions";
+import { pickFacebookPageAction } from "@/app/(app)/integrations/connect/meta-actions";
 
 /** Pick one of the Pages from the Facebook login to connect to Orqad AI CRM. */
 export function MetaPagePicker({ pages }: { pages: { id: string; name: string }[] }) {

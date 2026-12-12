@@ -1,4 +1,5 @@
 "use client";
+import { ENGAGE_TABS, SectionTabs } from "@/components/section-tabs";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -57,6 +58,7 @@ export default function WorkspaceSettings() {
         <div className="mb-5">
           <h1 className="text-2xl font-semibold tracking-tight">{TABS[tab].title}</h1>
           <p className="text-sm text-ink-2">{w.name} · {TABS[tab].sub}</p>
+          <div className="mt-3"><SectionTabs tabs={ENGAGE_TABS[tab === "connections" ? "integrations" : tab === "billing" ? "billing" : "settings"]} on={1} label={TABS[tab].title} /></div>
         </div>
 
         {igNotice && (

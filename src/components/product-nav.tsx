@@ -17,7 +17,7 @@ export const isEngagePath = (p: string) => ENGAGE_PATHS.some((r) => p === r || p
 const isEmailPath = (p: string) => p === "/email" || p.startsWith("/email/");
 const isSeoPath = (p: string) => p === "/seo" || p.startsWith("/seo/");
 /** Pages that belong to no product: opening one keeps the menu of the product you came from. */
-const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics", "/team", "/whatsapp/team"];
+const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics", "/team", "/whatsapp/team", "/integrations", "/billing", "/settings", "/engage/settings"];
 const isSharedPath = (p: string) => SHARED_PATHS.some((r) => p === r || p.startsWith(`${r}/`));
 const LAST_PRODUCT = "orqad.product";
 const noSubscribe = () => () => {};
@@ -51,10 +51,12 @@ export function ProductNav({
   useEffect(() => { if (own || (!isSharedPath(path) && crm)) sessionStorage.setItem(LAST_PRODUCT, own ?? "crm"); }, [own, path, crm]);
   const live = products.filter((p) => !p.soon);
   const [folded, toggle] = useFolded();
-  // Analytics is one section: its chats tab (/whatsapp/analytics) lights the same menu entry.
-  const at = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/reports" && path === "/whatsapp/analytics") || (href === "/team" && path === "/whatsapp/team");
+  const engageTab = path === "/engage/settings" ? (params.get("tab") ?? "connections") : null;
+  // Shared sections: their Engage tab lights the same menu entry.
+  const at = (href: string) => path === href || path.startsWith(`${href}/`)
+    || (href === "/reports" && path === "/whatsapp/analytics") || (href === "/team" && path === "/whatsapp/team")
+    || (href === "/integrations" && engageTab === "connections") || (href === "/billing" && engageTab === "billing") || (href === "/settings" && engageTab === "general");
   const ic = (name: IconName) => <Icon name={name} className="h-4 w-4 shrink-0" />;
-  const tab = params.get("tab") ?? "connections";
 
   const sections: Sec[] = [];
   const menu = current === "crm" ? crm : current === "email" ? email : current === "seo" ? seo : null;
@@ -82,14 +84,12 @@ export function ProductNav({
     const boss = canManageEngage(engage);
     if (boss) admin.push({ href: "/engage/setup", label: "Get started", icon: ic("sparkles"), active: at("/engage/setup") });
     admin.push({ href: "/team", label: "Team", hint: "One team for every product: people, targets and how chats are shared out", icon: ic("target"), active: at("/team") });
-    if (boss) {
-      const s = path === "/engage/settings";
-      admin.push(
-        { href: "/engage/settings", label: "Connections", icon: ic("zap"), active: s && tab === "connections" },
-        { href: "/engage/settings?tab=billing", label: "Billing", icon: ic("wallet"), active: s && tab === "billing" },
-        { href: "/engage/settings?tab=general", label: "General", icon: ic("settings"), active: s && tab === "general" },
-      );
-    }
+    // The same Integrations, Billing and Settings as CRM; each opens on a tab for the Engage side too.
+    if (boss) admin.push(
+      { href: "/integrations", label: "Integrations", icon: ic("zap"), active: at("/integrations") },
+      { href: "/billing", label: "Billing", icon: ic("wallet"), active: at("/billing") },
+    );
+    admin.push({ href: "/settings", label: "Settings", icon: ic("settings"), active: at("/settings") });
   } else if (current === "crm" && crm) {
     if (showStart) admin.push({ href: "/start", label: "Get started", icon: ic("sparkles"), active: at("/start") });
     admin.push({ href: "/team", label: "Team", icon: ic("target"), active: at("/team") });

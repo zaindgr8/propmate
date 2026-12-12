@@ -26,7 +26,7 @@ export default function WhatsAppFrame({ children }: { children: React.ReactNode 
         <div className="flex items-center gap-2 border-b border-line bg-warn-soft px-4 py-1.5 text-xs text-warn">
           <Zap size={13} className="shrink-0" />
           <span>
-            {env.demo ? <>WhatsApp isn&apos;t connected yet. <Link href="/engage/settings" className="font-semibold underline">Connect your Twilio number</Link> to start receiving chats.</> : ''}
+            {env.demo ? <>WhatsApp isn&apos;t connected yet. <Link href="/engage/settings" className="font-semibold underline">Connect your WhatsApp number</Link> to start receiving chats.</> : ''}
             {env.demo && needsAi ? ' · ' : ''}
             {needsAi ? 'Set GEMINI_API_KEY to turn on AI replies and AI lead scoring.' : ''}
           </span>

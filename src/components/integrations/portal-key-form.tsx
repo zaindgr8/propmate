@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { savePortalKeyAction, type PortalKey } from "@/app/(app)/(crm)/integrations/portal-key-actions";
+import { savePortalKeyAction, type PortalKey } from "@/app/(app)/integrations/portal-key-actions";
 
 const FIELDS: Record<PortalKey, { name: string; label: string; type?: string; optional?: boolean }[]> = {
   property_finder: [

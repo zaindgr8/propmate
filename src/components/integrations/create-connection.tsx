@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createConnectionAction } from "@/app/(app)/(crm)/integrations/connection-actions";
+import { createConnectionAction } from "@/app/(app)/integrations/connection-actions";
 import { SOURCE_GROUPS, SOURCE_LABELS } from "@/lib/labels";
 
 export function CreateConnection({ kind, label }: { kind: "lead_email" | "webhook" | "google_ads"; label: string }) {

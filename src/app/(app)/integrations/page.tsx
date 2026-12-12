@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/server/db";
-import { requireUser } from "@/server/auth";
+import { canManage, requireUser } from "@/server/auth";
 import { INTEGRATION_GROUPS, INTEGRATIONS } from "@/lib/integrations";
 import { PageHeader } from "@/components/ui";
+import { ENGAGE_TABS, SectionTabs } from "@/components/section-tabs";
+import { orgHasProduct } from "@/server/products";
 import { RequestActivation } from "@/components/request-activation";
 
 export const metadata: Metadata = { title: "Integrations" };
@@ -20,7 +22,7 @@ export default async function IntegrationsPage() {
 
   return (
     <>
-      <PageHeader title="Integrations" subtitle={`${live} working now · ${INTEGRATIONS.length - live} coming soon`} />
+      <PageHeader title="Integrations" subtitle={`${live} working now · ${INTEGRATIONS.length - live} coming soon`} actions={orgHasProduct(session.org, "engage") && canManage(session.user.role) ? <SectionTabs tabs={ENGAGE_TABS.integrations} on={0} label="Integrations" /> : undefined} />
 
       {INTEGRATION_GROUPS.map((group) => (
         <section key={group} className="mb-8">

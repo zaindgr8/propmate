@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { deleteConnectionAction, toggleConnectionAction } from "@/app/(app)/(crm)/integrations/connection-actions";
+import { deleteConnectionAction, toggleConnectionAction } from "@/app/(app)/integrations/connection-actions";
 
 /** Switch a connection off/on, or delete it (with a second click to confirm). */
 export function ConnectionControls({ id, active }: { id: string; active: boolean }) {

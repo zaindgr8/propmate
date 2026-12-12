@@ -7,6 +7,7 @@ import { leads, LEVELS } from "@/lib/team";
 import { db, schema } from "@/server/db";
 import { canManage, requireUser } from "@/server/auth";
 import { Initials, PageHeader } from "@/components/ui";
+import { ENGAGE_TABS, SectionTabs } from "@/components/section-tabs";
 import { toggleRoutingAction } from "../actions";
 import { TeamForm } from "./team-form";
 import { AiAssistant } from "./ai-assistant";
@@ -85,7 +86,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle={session.org.name} />
+      <PageHeader title="Settings" subtitle={session.org.name} actions={orgHasProduct(session.org, "engage") && canManage(session.user.role) ? <SectionTabs tabs={ENGAGE_TABS.settings} on={0} label="Settings" /> : undefined} />
       <section id="account" className="card mb-6 scroll-mt-6 p-5">
         <h2 className="font-semibold">Your account</h2>
         <p className="mb-4 text-xs text-slate-500">Change your name, sign-in email, mobile and password.</p>

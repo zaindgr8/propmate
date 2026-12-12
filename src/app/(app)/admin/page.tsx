@@ -9,7 +9,7 @@ import { companyPackages } from "@/server/packages";
 import { LinkEngageForm } from "./access-form";
 import { approveOrgAction, openEngageAction, suspendOrgAction } from "./actions";
 import { resolveSupportRequestAction } from "@/app/(app)/support-actions";
-import { setPortalKeyStatusAction } from "@/app/(app)/(crm)/integrations/portal-key-actions";
+import { setPortalKeyStatusAction } from "@/app/(app)/integrations/portal-key-actions";
 import { integrationName } from "@/lib/integrations";
 import { fmtDate, productNames, StatusPill } from "./ui";
 

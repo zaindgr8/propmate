@@ -5,6 +5,8 @@ import { db, schema } from "@/server/db";
 import { canManage, requireUser } from "@/server/auth";
 import { companyPackages } from "@/server/packages";
 import { PageHeader } from "@/components/ui";
+import { ENGAGE_TABS, SectionTabs } from "@/components/section-tabs";
+import { orgHasProduct } from "@/server/products";
 import { formatMoney, nowMs } from "@/lib/labels";
 import { fmtDate, productNames } from "@/app/(app)/admin/ui";
 
@@ -33,7 +35,7 @@ export default async function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Billing" subtitle={`${org.name}'s plan. To change it, contact the Orqad AI team.`} />
+      <PageHeader title="Billing" subtitle={`${org.name}'s plan. To change it, contact the Orqad AI team.`} actions={orgHasProduct(org, "engage") ? <SectionTabs tabs={ENGAGE_TABS.billing} on={0} label="Billing" /> : undefined} />
 
       <section className="card grid gap-px overflow-hidden bg-line p-0 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Package" value={packages.get(org.id) ?? productNames(org.products)} note={packages.has(org.id) ? productNames(org.products) : undefined} />
@@ -51,7 +53,7 @@ export default async function BillingPage() {
         <h2 className="mb-1 font-semibold text-ink">Need more seats or a longer plan?</h2>
         <p>
           Ask the Orqad AI team and they&apos;ll update your plan. Engage (WhatsApp, Instagram and AI calls) is billed separately
-          from its own wallet: switch to Engage and open <span className="font-medium">Admin → Billing</span>.
+          from its own wallet: open the <Link href="/engage/settings?tab=billing" className="font-medium text-brand underline">Engage wallet</Link> tab.
         </p>
         <p className="mt-3"><Link href="/team" className="text-brand underline">See who uses a seat</Link></p>
       </section>

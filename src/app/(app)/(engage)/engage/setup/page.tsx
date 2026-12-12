@@ -276,7 +276,7 @@ function TeamStep({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <p className="flex-1 text-ink-2">Create an invite link for each teammate. They choose their own login, and you decide whether they handle WhatsApp, calls or both.</p>
-      {canEdit ? <Link href="/engage/settings" className="btn">Invite people <ArrowRight size={15} /></Link> : <p className="text-xs text-ink-3">Ask your workspace owner to invite people.</p>}
+      {canEdit ? <Link href="/team" className="btn">Invite people <ArrowRight size={15} /></Link> : <p className="text-xs text-ink-3">Ask your workspace owner to invite people.</p>}
     </div>
   );
 }
