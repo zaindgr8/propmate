@@ -9,7 +9,7 @@ import { leadOrder, leadWhere, savedViews } from "@/server/leads/list";
 import { findDuplicates } from "@/server/leads/merge";
 import { poolCount } from "@/server/leads/rotation";
 import { formatBudget, formatPhone, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS, timeAgo } from "@/lib/labels";
-import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery, TEMPS } from "@/lib/lead-view";
+import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
 import { PageHeader } from "@/components/ui";
 import { LeadBoard } from "./lead-board";
 import { boardStages, columnOf } from "@/lib/boards";
@@ -96,7 +96,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
 
       <ViewBar query={query} manager={manager} saved={views && views.map((v) => ({ id: v.id, name: v.name, query: v.query, shared: v.shared, mine: v.userId === session.user.id }))} />
 
-      <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto]" role="search">
+      <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_1fr_1fr_1.6fr_1fr_1fr_auto]" role="search">
         {(["view", "layout"] as const).map((k) => query[k] !== DEFAULT_QUERY[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
         <input name="q" defaultValue={query.q} placeholder="Search name, phone, email, area…" aria-label="Search leads" className="input col-span-2 lg:col-span-1" />
         <select name="status" defaultValue={query.status} aria-label="Status" className="input">
@@ -113,10 +113,19 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
             </optgroup>
           ))}
         </select>
-        <select name="temp" defaultValue={query.temp} aria-label="Hot or cold" className="input">
-          <option value="">Hot to cool: all</option>
-          {(Object.keys(TEMPS) as (keyof typeof TEMPS)[]).map((t) => <option key={t} value={t}>{TEMPS[t]}</option>)}
-        </select>
+        {query.temp && <input type="hidden" name="temp" value={query.temp} />}
+        <div role="group" aria-label="Order by lead score" className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-white text-sm">
+          {([["desc", "Hottest first", "↓"], ["asc", "Coldest first", "↑"]] as const).map(([dir, label, arrow]) => {
+            const on = query.sort === "score" && query.dir === dir;
+            return (
+              <Link key={dir} href={leadHref(query, on ? { sort: "activity", dir: "desc" } : { sort: "score", dir })} scroll={false} aria-pressed={on}
+                title={on ? "Back to latest activity" : `Sort by score, ${label.toLowerCase()}`}
+                className={`flex items-center justify-center gap-1 whitespace-nowrap px-2 ${on ? "bg-ink text-white" : "text-slate-600 hover:bg-canvas"}`}>
+                <span aria-hidden>{dir === "desc" ? "🔥" : "❄️"}</span>{label}<span aria-hidden className="opacity-60">{arrow}</span>
+              </Link>
+            );
+          })}
+        </div>
         <select name="order" defaultValue={`${query.sort}:${query.dir}`} aria-label="Sort" className="input">
           <option value="activity:desc">Latest activity</option>
           <option value="score:desc">Hottest first</option>
