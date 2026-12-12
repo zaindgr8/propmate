@@ -8,9 +8,11 @@ import { canManage, requireUser } from "@/server/auth";
 import { loadReport, parseReportFilters } from "@/server/reports";
 import { LOST_REASON_LABELS, nowMs, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { Initials, PageHeader } from "@/components/ui";
+import { AnalyticsSwitch } from "@/components/analytics-switch";
+import { orgHasProduct } from "@/server/products";
 import { AiInsight } from "@/components/ai-insight";
 
-export const metadata: Metadata = { title: "Reports" };
+export const metadata: Metadata = { title: "Analytics" };
 
 const DUBAI = 4 * 3_600_000;
 const STATUS_ORDER: schema.LeadStatus[] = ["new", "contacted", "qualified", "viewing", "negotiation", "won", "lost"];
@@ -43,12 +45,15 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   return (
     <>
       <PageHeader
-        title="Reports"
+        title="Analytics"
         subtitle={`${fmt(f.fromKey)} – ${fmt(f.toKey)}${f.agentId ? ` · ${team.find((m) => m.id === f.agentId)?.name ?? ""}` : ""}${f.source ? ` · ${SOURCE_LABELS[f.source]}` : ""}`}
         actions={
-          <a href={`/api/reports/leads?${qs}`} className="btn-primary">
-            Download leads (Excel / CSV)
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <AnalyticsSwitch on="sales" chats={orgHasProduct(session.org, "engage")} />
+            <a href={`/api/reports/leads?${qs}`} className="btn-primary">
+              Download leads (Excel / CSV)
+            </a>
+          </div>
         }
       />
 

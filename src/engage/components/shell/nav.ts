@@ -22,7 +22,7 @@ export const NAV: NavSection[] = [
       { href: '/whatsapp/leads', label: 'Chat profiles', icon: Contact, hint: 'What the AI agent learned about each WhatsApp contact' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
-      { href: '/whatsapp/analytics', label: 'Analytics', icon: BarChart3, hint: 'Funnel and response times' },
+      { href: '/reports', label: 'Analytics', icon: BarChart3, hint: 'Leads, sales, chats and the AI agent, shared with CRM' },
     ],
   },
   {

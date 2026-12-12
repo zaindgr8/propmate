@@ -1,4 +1,6 @@
 "use client";
+
+import { AnalyticsSwitch } from "@/components/analytics-switch";
 import { useCallback, useEffect, useState } from "react";
 import { useRemembered } from '@/engage/lib/remember';
 import { Loader2 } from "lucide-react";
@@ -50,8 +52,13 @@ export default function Analytics() {
   return (
     <div className="scroll-thin h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
-        <p className="mb-6 text-sm text-ink-2">How your leads, WhatsApp channel and AI agent are performing.</p>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
+            <p className="text-sm text-ink-2">How your WhatsApp channel and AI agent are performing.</p>
+          </div>
+          <AnalyticsSwitch on="chats" chats />
+        </div>
 
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map((x) => (

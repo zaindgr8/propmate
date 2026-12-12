@@ -17,7 +17,7 @@ export const isEngagePath = (p: string) => ENGAGE_PATHS.some((r) => p === r || p
 const isEmailPath = (p: string) => p === "/email" || p.startsWith("/email/");
 const isSeoPath = (p: string) => p === "/seo" || p.startsWith("/seo/");
 /** Pages that belong to no product: opening one keeps the menu of the product you came from. */
-const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline"];
+const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics"];
 const isSharedPath = (p: string) => SHARED_PATHS.some((r) => p === r || p.startsWith(`${r}/`));
 const LAST_PRODUCT = "orqad.product";
 const noSubscribe = () => () => {};
@@ -45,13 +45,14 @@ export function ProductNav({
   const inboxChannel = chParam === "instagram" || (!chParam && (params.get("c") ?? "").startsWith("instagram:")) ? "instagram" : "whatsapp";
   // "Get started" belongs to every product: keep the menu of whichever product the company has.
   const last = useSyncExternalStore(noSubscribe, () => sessionStorage.getItem(LAST_PRODUCT) ?? "", () => "");
-  const own = isEngagePath(path) ? "engage" : isEmailPath(path) ? "email" : isSeoPath(path) ? "seo" : null;
+  const own = isSharedPath(path) ? null : isEngagePath(path) ? "engage" : isEmailPath(path) ? "email" : isSeoPath(path) ? "seo" : null;
   const fallback = crm ? "crm" : email ? "email" : seo ? "seo" : "engage";
   const current = own ?? (isSharedPath(path) && products.some((p) => p.key === last && !p.soon) ? last : fallback);
   useEffect(() => { if (own || (!isSharedPath(path) && crm)) sessionStorage.setItem(LAST_PRODUCT, own ?? "crm"); }, [own, path, crm]);
   const live = products.filter((p) => !p.soon);
   const [folded, toggle] = useFolded();
-  const at = (href: string) => path === href || path.startsWith(`${href}/`);
+  // Analytics is one section: its chats tab (/whatsapp/analytics) lights the same menu entry.
+  const at = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/reports" && path === "/whatsapp/analytics");
   const ic = (name: IconName) => <Icon name={name} className="h-4 w-4 shrink-0" />;
   const tab = params.get("tab") ?? "connections";
 
@@ -69,7 +70,7 @@ export function ProductNav({
         // The inbox is one page with two sidebar entries: WhatsApp (/whatsapp) and Instagram (?channel=instagram).
         const active = n.href.startsWith("/whatsapp?channel=")
           ? path === "/whatsapp" && inboxChannel === new URLSearchParams(n.href.split("?")[1]).get("channel")
-          : n.href === "/whatsapp" ? path === "/whatsapp" && inboxChannel === "whatsapp" : isActive(n.href, path);
+          : n.href === "/whatsapp" ? path === "/whatsapp" && inboxChannel === "whatsapp" : at(n.href) || isActive(n.href, path);
         return { href: n.href, label: n.label, hint: n.hint, icon: <I size={16} className="shrink-0" />, active };
       }),
     }));

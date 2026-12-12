@@ -45,7 +45,7 @@ const NAV_SECTIONS = [
   {
     title: "Insights",
     items: [
-      { href: "/reports", label: "Reports", icon: "chart" },
+      { href: "/reports", label: "Analytics", icon: "chart" },
       { href: "/assistant", label: "AI assistant", icon: "sparkles" },
     ],
   },
