@@ -17,7 +17,7 @@ export const isEngagePath = (p: string) => ENGAGE_PATHS.some((r) => p === r || p
 const isEmailPath = (p: string) => p === "/email" || p.startsWith("/email/");
 const isSeoPath = (p: string) => p === "/seo" || p.startsWith("/seo/");
 /** Pages that belong to no product: opening one keeps the menu of the product you came from. */
-const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics"];
+const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics", "/team", "/whatsapp/team"];
 const isSharedPath = (p: string) => SHARED_PATHS.some((r) => p === r || p.startsWith(`${r}/`));
 const LAST_PRODUCT = "orqad.product";
 const noSubscribe = () => () => {};
@@ -52,7 +52,7 @@ export function ProductNav({
   const live = products.filter((p) => !p.soon);
   const [folded, toggle] = useFolded();
   // Analytics is one section: its chats tab (/whatsapp/analytics) lights the same menu entry.
-  const at = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/reports" && path === "/whatsapp/analytics");
+  const at = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/reports" && path === "/whatsapp/analytics") || (href === "/team" && path === "/whatsapp/team");
   const ic = (name: IconName) => <Icon name={name} className="h-4 w-4 shrink-0" />;
   const tab = params.get("tab") ?? "connections";
 
@@ -81,7 +81,7 @@ export function ProductNav({
   if (current === "engage" && engage) {
     const boss = canManageEngage(engage);
     if (boss) admin.push({ href: "/engage/setup", label: "Get started", icon: ic("sparkles"), active: at("/engage/setup") });
-    admin.push({ href: "/whatsapp/team", label: "Team", hint: "Who works the inbox and how chats are shared out", icon: ic("target"), active: at("/whatsapp/team") });
+    admin.push({ href: "/team", label: "Team", hint: "One team for every product: people, targets and how chats are shared out", icon: ic("target"), active: at("/team") });
     if (boss) {
       const s = path === "/engage/settings";
       admin.push(

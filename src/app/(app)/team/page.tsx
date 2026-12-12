@@ -10,6 +10,8 @@ import { TeamForm } from "@/app/(app)/settings/team-form";
 import { PlaceForm } from "./place-form";
 import { Bar, LevelPill } from "./parts";
 import { Initials, PageHeader } from "@/components/ui";
+import { TeamSwitch } from "@/components/team-switch";
+import { orgHasProduct } from "@/server/products";
 import { saveTargetAction } from "@/app/(app)/team-actions";
 
 export const metadata: Metadata = { title: "Team" };
@@ -78,7 +80,8 @@ export default async function TeamPage({ searchParams }: PageProps<"/team">) {
         title="Team"
         subtitle={manager ? "Structure, progress, targets and attendance" : "Your targets and attendance"}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <TeamSwitch on="people" chats={orgHasProduct(session.org, "engage")} />
             <Link href={{ query: { month: prev } }} className="btn-secondary h-9 px-3" aria-label="Previous month">←</Link>
             <span className="min-w-32 text-center font-display font-bold">{title}</span>
             <Link href={{ query: { month: next } }} className="btn-secondary h-9 px-3" aria-label="Next month">→</Link>

@@ -1,4 +1,5 @@
 "use client";
+import { TeamSwitch } from "@/components/team-switch";
 import { useCallback, useEffect, useState } from "react";
 import { useRemembered } from '@/engage/lib/remember';
 import { CheckCircle2, Loader2, Shuffle, Sparkles, UserPlus, Users, X } from "lucide-react";
@@ -66,6 +67,7 @@ export default function TeamPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
             <p className="text-sm text-ink-2">Who works the WhatsApp inbox, and how new chats are shared out.</p>
+            <div className="mt-3"><TeamSwitch on="chats" chats /></div>
           </div>
           {manager && (
             <div className="ml-auto text-right">
