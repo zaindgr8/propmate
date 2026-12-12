@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, count, eq, sql } from "drizzle-orm";
@@ -9,9 +8,10 @@ import { canManage, requireUser } from "@/server/auth";
 import { leadOrder, leadWhere, savedViews } from "@/server/leads/list";
 import { findDuplicates } from "@/server/leads/merge";
 import { poolCount } from "@/server/leads/rotation";
-import { formatBudget, formatPhone, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS, timeAgo } from "@/lib/labels";
-import { CHANNELS, DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
+import { formatBudget, formatPhone, SOURCE_LABELS, timeAgo } from "@/lib/labels";
+import { CHANNELS, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
 import { LeadsSwitch } from "./leads-switch";
+import { LeadFilters } from "./lead-filters";
 import { PageHeader } from "@/components/ui";
 import { boardStages, columnOf } from "@/lib/boards";
 import { LeadTable } from "./lead-table";
@@ -47,7 +47,6 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const columns = boardStages(session.org.boards, "crm");
   const currency = session.org.currency;
-  const chip = (on: boolean) => `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm transition ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-slate-600 hover:border-ink"}`;
 
   const show = rows.map(({ lead: l, agentName }) => ({
     id: l.id,
@@ -81,62 +80,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
         }
       />
 
-      <nav aria-label="Sources" className="mb-3 flex flex-wrap items-center gap-2">
-        <Link href={leadHref(query, { from: [] })} scroll={false} aria-current={!query.from.length ? "page" : undefined} className={chip(!query.from.length)}>
-          All sources <span className="tabular-nums opacity-70">{bySource.reduce((a, s) => a + s.n, 0)}</span>
-        </Link>
-        {CHANNELS.map((c) => {
-          const on = query.from.includes(c.key);
-          return (
-            <Link key={c.key} href={leadHref(query, { from: on ? query.from.filter((k) => k !== c.key) : [...query.from, c.key] })} scroll={false} aria-current={on ? "true" : undefined} title={on ? `Remove ${c.label}` : `Add ${c.label}`} className={chip(on)}>
-              {on && <span aria-hidden>✓</span>}{c.label} <span className="tabular-nums opacity-70">{bySource.filter((s) => c.sources.includes(s.source)).reduce((a, s) => a + s.n, 0)}</span>
-            </Link>
-          );
-        })}
-        {leadParams(query) !== "" && (
-          <Link href="/leads" scroll={false} className="ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-coral-dark hover:bg-coral-soft"><span aria-hidden>↺</span> Reset</Link>
-        )}
-      </nav>
       <ViewBar query={query} manager={manager} saved={views && views.map((v) => ({ id: v.id, name: v.name, query: v.query, shared: v.shared, mine: v.userId === session.user.id }))} />
 
-      <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))_auto]" role="search">
-        {(["view", "layout"] as const).map((k) => query[k] !== DEFAULT_QUERY[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
-        {query.from.length > 0 && <input type="hidden" name="from" value={query.from.join(",")} />}
-        <input name="q" defaultValue={query.q} placeholder="Search name, phone, email, area…" aria-label="Search leads" className="input col-span-2 lg:col-span-1" />
-        <select name="status" defaultValue={query.status} aria-label="Status" className="input">
-          <option value="">All statuses</option>
-          {schema.leadStatusEnum.enumValues.map((s) => (
-            <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-          ))}
-        </select>
-        <select name="source" defaultValue={query.source} aria-label="Source" className="input">
-          <option value="">All sources</option>
-          {SOURCE_GROUPS.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.sources.map((s) => <option key={s} value={s}>{SOURCE_LABELS[s]}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        {query.temp && <input type="hidden" name="temp" value={query.temp} />}
-        <select name="order" defaultValue={`${query.sort}:${query.dir}`} aria-label="Sort" className="input">
-          <option value="activity:desc">Latest activity</option>
-          <option value="score:desc">🔥 Hottest first</option>
-          <option value="score:asc">❄️ Coldest first</option>
-          <option value="created:desc">Newest first</option>
-          <option value="created:asc">Oldest first</option>
-          <option value="budget:desc">Biggest budget</option>
-          <option value="name:asc">Name A–Z</option>
-        </select>
-        {manager && (
-          <select name="agent" defaultValue={query.agent} aria-label="Agent" className="input">
-            <option value="">All agents</option>
-            {agents.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
-          </select>
-        )}
-        <button className="btn-secondary">Filter</button>
-      </Form>
+      <LeadFilters
+        query={query}
+        total={bySource.reduce((a, s) => a + s.n, 0)}
+        counts={Object.fromEntries(CHANNELS.map((c) => [c.key, bySource.filter((s) => c.sources.includes(s.source)).reduce((a, s) => a + s.n, 0)]))}
+        agents={manager ? agents.map((a) => ({ id: a.id, name: a.name })) : null}
+      />
 
           <LeadTable key={leadParams(query, { page: query.page })} rows={show} query={query} agents={agents.filter((a) => a.isActive)} canDelete={manager} />
           {pages > 1 && (
