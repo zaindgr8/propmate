@@ -504,6 +504,7 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
                 {conv.lead && <StageChip stage={conv.lead.stage} className="hidden sm:inline-flex" />}
               </span>
               <span className="block truncate text-xs text-ink-3">{conv.channel === "instagram" ? "Instagram" : conv.phone}{conv.lead?.company ? ` · ${conv.lead.company}` : conv.profileName && conv.name ? ` · ${conv.profileName}` : ""}</span>
+              {conv.channel !== "instagram" && <WindowTimer lastInboundAt={conv.lastInboundAt} />}
             </span>
           </button>
           <div className="ml-auto flex items-center gap-1.5">
@@ -609,7 +610,8 @@ function Thread({ conv, agents, me, onBack, onChanged, flash, setLocal }: {
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+                  // On phones there is no Shift+Enter, so Enter makes a new line there and the Send button sends.
+                  if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); send(); }
                   else if (e.key === "Escape") inputRef.current?.blur();
                 }}
                 rows={Math.min(5, Math.max(1, draft.split("\n").length))}
@@ -749,7 +751,7 @@ function Bubble({ m, agentName }: { m: Message; agentName: string }) {
           </div>
         )}
         {m.media.map((x, i) => <MediaView key={i} url={x.url} type={x.contentType} />)}
-        {m.body && <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{m.body}</p>}
+        {m.body && <p className="whitespace-pre-wrap break-words text-[14px] leading-snug">{linkify(m.body)}</p>}
         <div className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-ink-3">
           {time}
           {out && <StatusTick status={m.status} />}
@@ -757,6 +759,34 @@ function Bubble({ m, agentName }: { m: Message; agentName: string }) {
         {m.error && <p className="mt-1 flex items-center gap-1 text-[11px] text-danger"><TriangleAlert size={12} /> {m.error}</p>}
       </div>
     </div>
+  );
+}
+
+/** How long is left to reply freely on WhatsApp (24 hours after the customer's last message). */
+function WindowTimer({ lastInboundAt }: { lastInboundAt?: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  if (!lastInboundAt) return null;
+  const left = new Date(lastInboundAt).getTime() + 24 * 3_600_000 - now;
+  if (left <= 0) return <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-ink-3"><Timer size={11} /> Reply window closed</span>;
+  const h = Math.floor(left / 3_600_000), m = Math.floor((left % 3_600_000) / 60_000);
+  const soon = left < 2 * 3_600_000;
+  return (
+    <span className={`mt-0.5 flex items-center gap-1 text-[11px] font-medium ${soon ? "text-warn" : "text-ok"}`} title="WhatsApp lets you send free messages for 24 hours after the customer's last message">
+      <Timer size={11} /> {h > 0 ? `${h}h ${m}m` : `${m}m`} left to reply
+    </span>
+  );
+}
+
+const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|www\.[^\s<]+[^\s<.,;:!?)\]'"])/gi;
+/** Turns web addresses in a message into links that open in a new tab. */
+function linkify(text: string): React.ReactNode {
+  const parts = text.split(URL_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={part.startsWith("http") ? part : `https://${part}`} target="_blank" rel="noreferrer noopener" className="break-all font-medium text-info underline underline-offset-2">{part}</a>
+    ) : part,
   );
 }
 
@@ -773,11 +803,39 @@ function StatusTick({ status }: { status: string }) {
 function MediaView({ url, type }: { url: string; type: string }) {
   // Twilio media needs our account login (proxied); Instagram's are signed public links.
   const src = url.startsWith("https://api.twilio.com/") || url.startsWith("meta-media:") ? `/api/whatsapp/media?url=${encodeURIComponent(url)}` : url;
-  // eslint-disable-next-line @next/next/no-img-element
-  if (type.startsWith("image/")) return <img src={src} alt="" loading="lazy" className="mb-1 max-h-72 rounded-lg" />;
+  if (type.startsWith("image/")) return <ImageView src={src} />;
   if (type.startsWith("audio/")) return <audio controls preload="none" src={src} className="mb-1 max-w-full" />;
   if (type.startsWith("video/")) return <video controls preload="none" src={src} className="mb-1 max-h-72 rounded-lg" />;
   return <a href={src} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-2 text-sm underline"><FileText size={14} /> Attachment ({type || "file"})</a>;
+}
+
+/** A photo in the chat; click to see it full size, Esc or click to close. */
+function ImageView({ src }: { src: string }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="mb-1 block cursor-zoom-in" aria-label="Open photo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" loading="lazy" className="max-h-72 rounded-lg" />
+      </button>
+      {open && (
+        <div data-modal className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setOpen(false)} role="dialog" aria-label="Photo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" className="max-h-full max-w-full rounded-lg object-contain" />
+          <div className="absolute right-4 top-4 flex gap-2">
+            <a href={src} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/25">Open original</a>
+            <button onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Close"><X size={18} /></button>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 function LeadPanel({ conv, onClose, onSave, flash, onChanged }: {
