@@ -4,7 +4,7 @@ import { db, schema } from "../db";
 import { canManage } from "../auth";
 import type { Session } from "../team";
 import { leadScope } from "./access";
-import type { LeadQuery } from "@/lib/lead-view";
+import { CHANNELS, type LeadQuery } from "@/lib/lead-view";
 
 const L = schema.leads;
 
@@ -35,6 +35,7 @@ export function leadWhere(session: Session, query: LeadQuery): SQL {
     view[query.view],
     query.status ? eq(L.status, query.status) : undefined,
     query.source ? eq(L.source, query.source) : undefined,
+    query.from.length ? inArray(L.source, CHANNELS.filter((c) => query.from.includes(c.key)).flatMap((c) => c.sources)) : undefined,
     query.temp === "hot" ? gte(L.score, 80) : query.temp === "warm" ? and(gte(L.score, 60), lt(L.score, 80)) : query.temp === "cool" ? lt(L.score, 60) : undefined,
     query.agent && canManage(session.user.role) ? eq(L.assignedToId, query.agent) : undefined,
     query.q ? leadMatches(query.q) : undefined,

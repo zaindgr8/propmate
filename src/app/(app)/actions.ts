@@ -61,7 +61,7 @@ export async function createLeadAction(_: FormState, formData: FormData): Promis
 
   const result = await ingestLead(db, session.org.id, { ...parsed.data, assignedToId }, session.user.id);
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
   redirect(`/leads/${result.leadId}${result.duplicate ? "?duplicate=1" : ""}`);
 }
 

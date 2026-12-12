@@ -10,7 +10,8 @@ import { leadOrder, leadWhere, savedViews } from "@/server/leads/list";
 import { findDuplicates } from "@/server/leads/merge";
 import { poolCount } from "@/server/leads/rotation";
 import { formatBudget, formatPhone, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS, timeAgo } from "@/lib/labels";
-import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
+import { CHANNELS, DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
+import { LeadsSwitch } from "./leads-switch";
 import { PageHeader } from "@/components/ui";
 import { boardStages, columnOf } from "@/lib/boards";
 import { LeadTable } from "./lead-table";
@@ -24,14 +25,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const session = await requireUser();
   const sp = await searchParams;
   // The board is now the Pipeline, shared by CRM and Engage.
-  if (sp.layout === "board") redirect(typeof sp.q === "string" && sp.q ? `/pipeline?q=${encodeURIComponent(sp.q)}` : "/pipeline");
+  if (sp.layout === "board") redirect(typeof sp.q === "string" && sp.q ? `/leads/pipeline?q=${encodeURIComponent(sp.q)}` : "/leads/pipeline");
   const query = parseLeadQuery(sp);
   const manager = canManage(session.user.role);
   const L = schema.leads;
   const where = leadWhere(session, query);
 
 
-  const [rows, stages, agents, views, pooled, duplicates] = await Promise.all([
+  const [rows, stages, agents, views, pooled, duplicates, bySource] = await Promise.all([
     db.select({ lead: L, agentName: schema.users.name }).from(L).leftJoin(schema.users, eq(schema.users.id, L.assignedToId)).where(where).orderBy(...leadOrder(query)).limit(PER_PAGE).offset((query.page - 1) * PER_PAGE),
     db.select({ status: L.status, stage: L.stage, n: count(), value: sql<number>`coalesce(sum(coalesce(${L.budgetMax}, ${L.budgetMin})) filter (where ${L.purpose} = 'buy'), 0)`.mapWith(Number) }).from(L).where(where).groupBy(L.status, L.stage),
     manager
@@ -40,11 +41,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
     savedViews(session),
     poolCount(db, session.org.id),
     manager ? findDuplicates(session).then((g) => g.length) : 0,
+    db.select({ source: L.source, n: count() }).from(L).where(leadWhere(session, { ...query, from: [] })).groupBy(L.source),
   ]);
   const total = stages.reduce((a, s) => a + s.n, 0);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const columns = boardStages(session.org.boards, "crm");
   const currency = session.org.currency;
+  const chip = (on: boolean) => `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm transition ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-slate-600 hover:border-ink"}`;
 
   const show = rows.map(({ lead: l, agentName }) => ({
     id: l.id,
@@ -68,7 +71,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
         subtitle={`${total.toLocaleString("en")} ${total === 1 ? "lead" : "leads"}`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link href="/pipeline" className="btn-secondary">Pipeline</Link>
+            <LeadsSwitch on="list" params={leadParams(query)} />
             {duplicates > 0 && <Link href="/leads/duplicates" className="btn-secondary">Duplicates<span className="pill ml-1 bg-coral text-ink">{duplicates}</span></Link>}
             <Link href="/leads/pool" className="btn-secondary">Lead pool{pooled > 0 && <span className="pill ml-1 bg-coral text-ink">{pooled}</span>}</Link>
             {manager && <a href={`/api/leads/export?${leadParams(query)}`} className="btn-secondary">Export</a>}
@@ -78,10 +81,27 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
         }
       />
 
+      <nav aria-label="Sources" className="mb-3 flex flex-wrap items-center gap-2">
+        <Link href={leadHref(query, { from: [] })} scroll={false} aria-current={!query.from.length ? "page" : undefined} className={chip(!query.from.length)}>
+          All sources <span className="tabular-nums opacity-70">{bySource.reduce((a, s) => a + s.n, 0)}</span>
+        </Link>
+        {CHANNELS.map((c) => {
+          const on = query.from.includes(c.key);
+          return (
+            <Link key={c.key} href={leadHref(query, { from: on ? query.from.filter((k) => k !== c.key) : [...query.from, c.key] })} scroll={false} aria-current={on ? "true" : undefined} title={on ? `Remove ${c.label}` : `Add ${c.label}`} className={chip(on)}>
+              {on && <span aria-hidden>✓</span>}{c.label} <span className="tabular-nums opacity-70">{bySource.filter((s) => c.sources.includes(s.source)).reduce((a, s) => a + s.n, 0)}</span>
+            </Link>
+          );
+        })}
+        {leadParams(query) !== "" && (
+          <Link href="/leads" scroll={false} className="ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium text-coral-dark hover:bg-coral-soft"><span aria-hidden>↺</span> Reset</Link>
+        )}
+      </nav>
       <ViewBar query={query} manager={manager} saved={views && views.map((v) => ({ id: v.id, name: v.name, query: v.query, shared: v.shared, mine: v.userId === session.user.id }))} />
 
       <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))_auto]" role="search">
         {(["view", "layout"] as const).map((k) => query[k] !== DEFAULT_QUERY[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
+        {query.from.length > 0 && <input type="hidden" name="from" value={query.from.join(",")} />}
         <input name="q" defaultValue={query.q} placeholder="Search name, phone, email, area…" aria-label="Search leads" className="input col-span-2 lg:col-span-1" />
         <select name="status" defaultValue={query.status} aria-label="Status" className="input">
           <option value="">All statuses</option>

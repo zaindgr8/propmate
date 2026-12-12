@@ -29,7 +29,6 @@ const NAV_SECTIONS = [
     title: "Sales",
     items: [
       { href: "/leads", label: "Leads", icon: "leads" },
-      { href: "/pipeline", label: "Pipeline", icon: "kanban" },
       { href: "/deals", label: "Deals", icon: "wallet" },
       { href: "/tasks", label: "Tasks", icon: "tasks" },
       { href: "/calendar", label: "Calendar", icon: "calendar" },

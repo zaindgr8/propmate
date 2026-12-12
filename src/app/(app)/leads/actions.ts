@@ -33,7 +33,7 @@ export async function changeLeadsAction(ids: string[], change: LeadChange): Prom
     : await addTasks(session, list.data, d.title);
   if (d.do === "delete" && !n) return { error: "Only owners and managers can delete leads." };
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
   if (d.do === "task") revalidatePath("/tasks");
   const what = `${n} ${n === 1 ? "lead" : "leads"}`;
   if (d.do === "delete") return { ok: `${what} deleted.` };
@@ -57,7 +57,7 @@ export async function mergeLeadsAction(keepId: string, otherIds: string[]): Prom
     left = again;
   }
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
   revalidatePath("/leads/duplicates");
   return left.length ? { error } : {};
 }
@@ -77,7 +77,7 @@ export async function saveViewAction(name: string, query: string, shared: boolea
     shared: shared && canManage(session.user.role),
   });
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
   return {};
 }
 
@@ -87,5 +87,5 @@ export async function deleteViewAction(id: string) {
   const V = schema.savedViews;
   await db.delete(V).where(and(eq(V.id, id), eq(V.orgId, session.org.id), eq(V.userId, session.user.id)));
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
 }

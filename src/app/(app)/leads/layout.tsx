@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth";
 import { orgHasProduct } from "@/server/products";
 
-/** The pipeline is shared by CRM and Engage: one board of every lead. A lead opens in the side panel (@panel). */
-export default async function PipelineLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
+/**
+ * Leads belong to every product: CRM and Engage share one list and one pipeline.
+ * The side panel a lead opens in is @panel.
+ */
+export default async function LeadsLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
   const { user, org } = await requireUser();
   if (!user.isPlatformAdmin && !orgHasProduct(org, "crm") && !orgHasProduct(org, "engage")) redirect("/settings");
   return (

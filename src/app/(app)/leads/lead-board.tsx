@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatMoney, LOST_REASON_LABELS } from "@/lib/labels";
 import { BASE_LABELS, CRM_BASES, newStageKey, TONE_STYLES, type Stage } from "@/lib/boards";
 import { BoardEditor } from "@/components/board-editor";
-import { boardCountsAction, saveBoardAction } from "../../board-actions";
+import { boardCountsAction, saveBoardAction } from "@/app/(app)/board-actions";
 import { leadHref, type LeadQuery } from "@/lib/lead-view";
 import { Initials } from "@/components/ui";
 import type { LeadStatus, LostReason } from "@/server/db/schema";

@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Kanban, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
+  BarChart3, Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Contact, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
   PhoneOutgoing, ShieldCheck, Users, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
@@ -18,8 +18,8 @@ export const NAV: NavSection[] = [
     items: [
       { href: '/whatsapp', label: 'WhatsApp', icon: MessageCircle, hint: 'Your WhatsApp chats' },
       { href: '/whatsapp?channel=instagram', label: 'Instagram', icon: Instagram, hint: 'Your Instagram messages' },
-      { href: '/whatsapp/leads', label: 'Leads', icon: Users, hint: 'Lead profiles from your WhatsApp agent' },
-      { href: '/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Every lead in one board, shared with CRM' },
+      { href: '/leads', label: 'Leads', icon: Users, hint: 'Every lead from every source, as a list or a pipeline (shared with CRM)' },
+      { href: '/whatsapp/leads', label: 'Chat profiles', icon: Contact, hint: 'What the AI agent learned about each WhatsApp contact' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
       { href: '/whatsapp/analytics', label: 'Analytics', icon: BarChart3, hint: 'Funnel and response times' },

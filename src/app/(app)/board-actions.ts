@@ -37,7 +37,7 @@ export async function saveBoardAction(kind: BoardKind, stages: Stage[]): Promise
       .where(and(eq(schema.leads.orgId, session.org.id), isNotNull(schema.leads.stage), notLike(schema.leads.stage, "e:%"), keep.length ? notInArray(schema.leads.stage, keep) : undefined));
   }
   revalidatePath("/leads");
-  revalidatePath("/pipeline");
+  revalidatePath("/leads/pipeline");
   return { ok: "Board saved." };
 }
 

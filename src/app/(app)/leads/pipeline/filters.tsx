@@ -16,7 +16,7 @@ function hrefOf(s: State) {
   if (s.order !== DEFAULT_ORDER) p.set("order", s.order);
   if (s.agent) p.set("agent", s.agent);
   const str = p.toString();
-  return str ? `/pipeline?${str}` : "/pipeline";
+  return str ? `/leads/pipeline?${str}` : "/leads/pipeline";
 }
 
 /** Source chips (tap to add, tap again to remove), search as you type, sort, agent and Reset. */
