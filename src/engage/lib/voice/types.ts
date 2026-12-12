@@ -165,6 +165,8 @@ export interface Lead {
   score_reasons: string[];
   next_action: { text: string; urgency: 'high' | 'medium' | 'low' };
   has_brief: boolean;
+  /** Buying intent from the AI brief, when there is one. */
+  intent?: LeadBrief['intent'];
   /** True when calls arrived after the AI brief was written. */
   brief_stale: boolean;
   archived: boolean;

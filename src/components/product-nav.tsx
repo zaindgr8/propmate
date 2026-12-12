@@ -17,7 +17,7 @@ export const isEngagePath = (p: string) => ENGAGE_PATHS.some((r) => p === r || p
 const isEmailPath = (p: string) => p === "/email" || p.startsWith("/email/");
 const isSeoPath = (p: string) => p === "/seo" || p.startsWith("/seo/");
 /** Pages that belong to no product: opening one keeps the menu of the product you came from. */
-const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics", "/team", "/whatsapp/team", "/integrations", "/billing", "/settings", "/engage/settings"];
+const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/leads", "/pipeline", "/reports", "/whatsapp/analytics", "/calls/analytics", "/team", "/whatsapp/team", "/integrations", "/billing", "/settings", "/engage/settings"];
 const isSharedPath = (p: string) => SHARED_PATHS.some((r) => p === r || p.startsWith(`${r}/`));
 const LAST_PRODUCT = "orqad.product";
 const noSubscribe = () => () => {};
@@ -54,7 +54,7 @@ export function ProductNav({
   const engageTab = path === "/engage/settings" ? (params.get("tab") ?? "connections") : null;
   // Shared sections: their Engage tab lights the same menu entry.
   const at = (href: string) => path === href || path.startsWith(`${href}/`)
-    || (href === "/reports" && path === "/whatsapp/analytics") || (href === "/team" && path === "/whatsapp/team")
+    || (href === "/reports" && (path === "/whatsapp/analytics" || path === "/calls/analytics")) || (href === "/team" && path === "/whatsapp/team")
     || (href === "/integrations" && engageTab === "connections") || (href === "/billing" && engageTab === "billing") || (href === "/settings" && engageTab === "general");
   const ic = (name: IconName) => <Icon name={name} className="h-4 w-4 shrink-0" />;
 
@@ -72,7 +72,7 @@ export function ProductNav({
         // The inbox is one page with two sidebar entries: WhatsApp (/whatsapp) and Instagram (?channel=instagram).
         const active = n.href.startsWith("/whatsapp?channel=")
           ? path === "/whatsapp" && inboxChannel === new URLSearchParams(n.href.split("?")[1]).get("channel")
-          : n.href === "/whatsapp" ? path === "/whatsapp" && inboxChannel === "whatsapp" : at(n.href) || isActive(n.href, path);
+          : n.href === "/whatsapp" ? path === "/whatsapp" && inboxChannel === "whatsapp" : isActive(n.href, path);
         return { href: n.href, label: n.label, hint: n.hint, icon: <I size={16} className="shrink-0" />, active };
       }),
     }));

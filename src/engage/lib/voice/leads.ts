@@ -138,6 +138,7 @@ export function buildLead(phone: string, rec: LeadRecord | undefined, calls: Lea
     temperature: temperature(sc),
     score_reasons: reasons,
     has_brief: !!rec?.brief,
+    intent: rec?.brief?.intent,
     brief_stale: !!rec?.brief && rec.brief.calls < calls.length,
     archived: !!rec?.archived,
   };

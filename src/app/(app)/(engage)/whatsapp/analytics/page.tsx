@@ -16,6 +16,7 @@ type Stats = {
     medianResponseMs: number | null; avgAiLatencyMs: number | null; handoffs: number; errors: number; tokens: number;
   };
   days: { date: string; inbound: number; ai: number; agent: number }[];
+  range?: { days: number; bucket: "hour" | "day" | "week" };
   insights?: Record<"channels" | "priority" | "urgency" | "sentiment" | "category" | "language" | "tags" | "intents", Row[]>;
 };
 type Row = { label: string; count: number };
@@ -53,6 +54,12 @@ function Breakdown({ title, sub, rows, label = (x: string) => x }: { title: stri
 
 const fmtMs = (ms: number | null) => ms == null ? "—" : ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : ms < 3_600_000 ? `${Math.round(ms / 60_000)}m` : `${(ms / 3_600_000).toFixed(1)}h`;
 
+const RANGES = [{ d: 1, l: "24h", long: "last 24 hours" }, { d: 7, l: "7d", long: "last 7 days" }, { d: 30, l: "30d", long: "last 30 days" }, { d: 90, l: "90d", long: "last 90 days" }, { d: 365, l: "1y", long: "last year" }, { d: 0, l: "All", long: "all time" }];
+const when = (iso: string, bucket?: string) => bucket === "hour"
+  ? new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric" })
+  : `${bucket === "week" ? "Week of " : ""}${new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+const short = (iso: string, bucket?: string) => bucket === "hour" ? new Date(iso).toLocaleTimeString(undefined, { hour: "numeric" }) : new Date(iso).toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
+
 const SERIES = [
   { key: "inbound", label: "Customer messages", color: "var(--ink-3)" },
   { key: "ai", label: "AI replies", color: "var(--ai)" },
@@ -60,9 +67,10 @@ const SERIES = [
 ] as const;
 
 export default function Analytics() {
+  const [days, setDays] = useRemembered<number>('whatsappanalytics:days', 30);
   const [s, setS] = useRemembered<Stats | null>('whatsappanalytics:s', null);
   const [hover, setHover] = useState<number | null>(null);
-  const load = useCallback(() => api<Stats>("/api/whatsapp/stats").then(setS).catch(() => {}), []);
+  const load = useCallback(() => api<Stats>(`/api/whatsapp/stats?days=${days}`).then(setS).catch(() => {}), [days]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [calls, setCalls] = useState<Calls | null>(null);
@@ -97,7 +105,14 @@ export default function Analytics() {
             <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
             <p className="text-sm text-ink-2">Chats, calls and what people want: how your WhatsApp, Instagram and AI agents are doing.</p>
           </div>
-          <AnalyticsSwitch on="chats" chats />
+          <div className="flex flex-col items-end gap-2">
+            <AnalyticsSwitch on="chats" chats />
+            <div className="flex rounded-lg border border-line bg-white p-1 text-sm" role="group" aria-label="Date range">
+              {RANGES.map((x) => (
+                <button key={x.d} type="button" onClick={() => setDays(x.d)} aria-pressed={days === x.d} className={`whitespace-nowrap rounded-md px-2.5 py-1 ${days === x.d ? "bg-ink text-white" : "text-slate-600 hover:bg-canvas"}`}>{x.l}</button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -127,7 +142,7 @@ export default function Analytics() {
 
         <section className="card p-5">
           <div className="mb-4 flex flex-wrap items-center gap-4">
-            <h2 className="font-semibold">Messages · last 14 days</h2>
+            <h2 className="font-semibold">Messages · {RANGES.find((x) => x.d === days)?.long ?? ""}{s.range ? ` · per ${s.range.bucket}` : ""}</h2>
             <div className="ml-auto flex flex-wrap gap-4 text-xs text-ink-2">
               {SERIES.map((x) => <span key={x.key} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: x.color }} />{x.label}</span>)}
             </div>
@@ -145,13 +160,13 @@ export default function Analytics() {
             })}
             {hover != null && (
               <div className="pointer-events-none absolute top-0 rounded-lg bg-ink px-3 py-2 text-xs text-panel shadow-lg" style={{ left: `min(calc(${(hover / s.days.length) * 100}% ), calc(100% - 160px))` }}>
-                <div className="mb-1 font-semibold">{new Date(s.days[hover].date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
+                <div className="mb-1 font-semibold">{when(s.days[hover].date, s.range?.bucket)}</div>
                 {SERIES.map((x) => <div key={x.key} className="flex justify-between gap-4"><span>{x.label}</span><span className="tabular-nums">{s.days[hover][x.key]}</span></div>)}
               </div>
             )}
           </div>
           <div className="mt-2 flex gap-1.5 text-[10px] text-ink-3">
-            {s.days.map((d, i) => <div key={d.date} className="flex-1 text-center">{i % 2 === 0 ? new Date(d.date).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : ""}</div>)}
+            {s.days.map((d, i) => <div key={d.date} className="flex-1 truncate text-center">{i % Math.max(1, Math.ceil(s.days.length / 12)) === 0 ? short(d.date, s.range?.bucket) : ""}</div>)}
           </div>
         </section>
 

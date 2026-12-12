@@ -8,6 +8,7 @@ import { NAV } from '@/engage/components/shell/nav';
 import { SentimentBadge, StatusBadge } from './calls-ui';
 import { useDashboard } from './dashboard-context';
 import { LeadDrawer } from './lead-drawer';
+import { AnalyticsSwitch } from '@/components/analytics-switch';
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const ICONS = {
@@ -19,7 +20,7 @@ export { Icon, ICONS };
 
 const PAGES = NAV.find((s) => s.module === 'calls')!.items;
 /** Pages whose data follows the date range picker. */
-const RANGED = new Set(['/calls', '/calls/history']);
+const RANGED = new Set(['/calls', '/calls/history', '/calls/analytics']);
 const RANGES = [{ d: 1, l: '24h' }, { d: 7, l: '7d' }, { d: 30, l: '30d' }, { d: 90, l: '90d' }, { d: 365, l: '1y' }];
 
 /** Voice module frame: page header, date range, live-call meter, call & lead drawers, toasts. */
@@ -27,7 +28,8 @@ export function CallsFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { config, days, setDays, loading, reloadCalls, reloadConfig, toasts, configError, toast } = useDashboard();
   const scroller = useRef<HTMLDivElement>(null);
-  const page = PAGES.find((n) => n.href === pathname) ?? PAGES[0];
+  const analytics = pathname === '/calls/analytics';
+  const page = analytics ? { label: 'Analytics', hint: 'Calls from your AI voice agents: volume, spend, outcomes and buying intent' } : PAGES.find((n) => n.href === pathname) ?? PAGES[0];
 
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { if (configError) toast(configError, true); }, [configError, toast]);
@@ -42,6 +44,7 @@ export function CallsFrame({ children }: { children: ReactNode }) {
           <p className="muted">{page.hint}</p>
         </div>
         <div className="topbar-actions">
+          {analytics && <AnalyticsSwitch on="calls" chats />}
           {c && (
             <div className="live-meter" title="Calls running right now vs. your plan limit">
               <span className="tiny muted">Live calls</span>
