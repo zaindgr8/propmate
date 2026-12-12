@@ -7,7 +7,6 @@ import { siteOrigin } from "@/server/origin";
 import { webhookUrl } from "@/server/inbound/receive";
 import { loadSetup, progress } from "@/server/setup";
 import { orgHasProduct } from "@/server/products";
-import { engageAccess } from "@/engage/lib/auth/current";
 import { PageHeader } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { WebsiteForm } from "./website-form";
@@ -29,8 +28,7 @@ export default async function StartPage() {
   }
 
   const hasCrm = orgHasProduct(org, "crm");
-  const [engage, origin, website] = await Promise.all([
-    orgHasProduct(org, "engage") ? engageAccess().catch(() => null) : null,
+  const [origin, website] = await Promise.all([
     siteOrigin(),
     hasCrm
       ? db
@@ -40,7 +38,8 @@ export default async function StartPage() {
           .limit(1)
       : [],
   ]);
-  const groups = await loadSetup(session, engage && "user" in engage ? engage.user.workspace : null);
+  // Engage has its own Get started (/engage/setup): this one is the CRM's.
+  const groups = (await loadSetup(session, null)).filter((g) => g.key !== "engage");
   const p = progress(groups);
   const pct = p.total ? Math.round((p.done / p.total) * 100) : 100;
   let n = 0;

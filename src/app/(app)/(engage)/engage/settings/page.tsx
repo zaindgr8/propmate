@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
-  AlertTriangle, Building2, Check, CheckCircle2, Copy, CreditCard, KeyRound, Loader2, MessageCircle, PhoneCall, Plug, Trash2, UserPlus, Users, Wallet, X, Zap,
+  AlertTriangle, Check, CheckCircle2, Copy, CreditCard, KeyRound, Loader2, MessageCircle, PhoneCall, Wallet, X, Zap,
 } from "lucide-react";
 import { api } from "@/engage/lib/whatsapp/client";
 import { fmt } from "@/engage/lib/voice/calls";
@@ -17,20 +18,23 @@ type View = {
   users: { username: string; display_name: string; email: string | null; role: string; modules: string[]; active: boolean; last_login_at: string | null }[];
   invites: Invite[];
   canManage: boolean;
+  /** The Orqad AI team: sees the supplier accounts behind WhatsApp and calls. */
+  platformAdmin?: boolean;
 };
 
-const TABS = [
-  { id: "connections", label: "Connections", icon: Plug },
-  { id: "billing", label: "Billing", icon: CreditCard },
-  { id: "people", label: "People", icon: Users },
-  { id: "general", label: "General", icon: Building2 },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
+// Each part has its own entry in the sidebar's Admin section (?tab=…); Team lives at /whatsapp/team.
+const TABS = {
+  connections: { title: "Connections", sub: "The WhatsApp number, Instagram account and AI calls this workspace uses." },
+  billing: { title: "Billing", sub: "Your Engage wallet: WhatsApp messages and AI calls are paid from it." },
+  general: { title: "General", sub: "Your workspace's name and details." },
+} as const;
+type Tab = keyof typeof TABS;
 
 export default function WorkspaceSettings() {
   const [v, setV] = useState<View | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("connections");
+  const q = useSearchParams().get("tab");
+  const tab: Tab = q === "billing" || q === "general" ? q : "connections";
   const load = useCallback(() => api<View>("/api/workspace").then(setV).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   // Back from "Connect Instagram": show how it went, then tidy the address bar.
@@ -38,11 +42,8 @@ export default function WorkspaceSettings() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const ok = q.get("ig"), bad = q.get("ig_error");
-    if (q.get("tab") === "billing") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the link that opened this page
-      setTab("billing");
-    }
     if (!ok && !bad) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the redirect back
     setIgNotice(ok ? { ok: true, text: `Instagram connected: @${ok}. New DMs will appear in the inbox.` } : { ok: false, text: bad! });
     window.history.replaceState(null, "", q.get("tab") === "billing" ? "/engage/settings?tab=billing" : "/engage/settings");
   }, []);
@@ -54,17 +55,8 @@ export default function WorkspaceSettings() {
     <div className="scroll-thin h-full overflow-y-auto">
       <div className="mx-auto max-w-4xl px-4 py-6 md:px-8">
         <div className="mb-5">
-          <h1 className="text-2xl font-semibold tracking-tight">Workspace settings</h1>
-          <p className="text-sm text-ink-2">{w.name}: the accounts this workspace uses, and who can sign in to it.</p>
-        </div>
-
-        <div className="mb-5 flex gap-1 rounded-xl bg-panel-2 p-1">
-          {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-[13px] font-medium ${tab === t.id ? "bg-panel shadow-sm" : "text-ink-2 hover:text-ink"}`}>
-              <t.icon size={15} />{t.label}
-            </button>
-          ))}
+          <h1 className="text-2xl font-semibold tracking-tight">{TABS[tab].title}</h1>
+          <p className="text-sm text-ink-2">{w.name} · {TABS[tab].sub}</p>
         </div>
 
         {igNotice && (
@@ -77,7 +69,6 @@ export default function WorkspaceSettings() {
 
         {tab === "connections" && <Connections v={v} onSaved={setV} />}
         {tab === "billing" && <Billing v={v} />}
-        {tab === "people" && <People v={v} reload={load} />}
         {tab === "general" && <General v={v} onSaved={setV} />}
       </div>
     </div>
@@ -164,11 +155,11 @@ function Connections({ v, onSaved }: { v: View; onSaved: (v: View) => void }) {
 
       {wa && <WhatsAppCloudCard canManage={v.canManage} />}
 
-      {wa && (
+      {wa && v.platformAdmin && (
         <section className="card overflow-hidden">
           <header className="flex items-center gap-3 border-b border-line px-5 py-4">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#25D366]/15 text-[#128C7E]"><MessageCircle size={18} /></span>
-            <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">WhatsApp via Twilio <span className="ml-1 text-xs font-normal text-ink-3">(alternative)</span></h2><p className="text-xs text-ink-3">Already have a Twilio WhatsApp sender? Use it here instead of the Meta connection above.</p></div>
+            <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">WhatsApp via Twilio <span className="ml-1 text-xs font-normal text-ink-3">(alternative)</span></h2><p className="text-xs text-ink-3">Orqad AI team only: a Twilio WhatsApp sender, instead of the Meta connection above.</p></div>
             <Status ok={twConnected} />
           </header>
           <div className="grid gap-4 p-5 md:grid-cols-2">
@@ -208,11 +199,19 @@ function Connections({ v, onSaved }: { v: View; onSaved: (v: View) => void }) {
 
       {wa && <InstagramCard canManage={v.canManage} />}
 
-      {calls && (
+      {calls && !v.platformAdmin && (
+        <section className="card flex items-center gap-3 px-5 py-4">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand"><PhoneCall size={18} /></span>
+          <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">AI voice calls</h2><p className="text-xs text-ink-3">Set up and looked after by the Orqad AI team. Nothing for you to connect.</p></div>
+          <Status ok={rtConnected} />
+        </section>
+      )}
+
+      {calls && v.platformAdmin && (
         <section className="card overflow-hidden">
           <header className="flex items-center gap-3 border-b border-line px-5 py-4">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand"><PhoneCall size={18} /></span>
-            <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">Voice calls (Retell)</h2><p className="text-xs text-ink-3">The Retell account whose agents and numbers this workspace calls with.</p></div>
+            <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">Voice calls (Retell)</h2><p className="text-xs text-ink-3">Orqad AI team only: the Retell account whose agents and numbers this workspace calls with.</p></div>
             <Status ok={rtConnected} />
           </header>
           <div className="grid gap-4 p-5 md:grid-cols-2">
@@ -265,7 +264,7 @@ type BillingSummary = {
 };
 
 const TOPUP_PRESETS = [25, 50, 100, 250];
-const KIND_LABEL: Record<string, string> = { topup: "Top-up", drawdown: "Retell calls", refund: "Refund", adjustment: "Adjustment" };
+const KIND_LABEL: Record<string, string> = { topup: "Top-up", drawdown: "AI calls", refund: "Refund", adjustment: "Adjustment" };
 
 function Billing({ v }: { v: View }) {
   const [b, setB] = useState<BillingSummary | null>(null);
@@ -325,7 +324,7 @@ function Billing({ v }: { v: View }) {
       <section className="card overflow-hidden">
         <header className="flex items-center gap-3 border-b border-line px-5 py-4">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand"><Wallet size={18} /></span>
-          <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">Wallet balance</h2><p className="text-xs text-ink-3">What this workspace has paid DevMate, minus Retell call spend. All in USD.</p></div>
+          <div className="min-w-0 flex-1 leading-tight"><h2 className="font-semibold">Wallet balance</h2><p className="text-xs text-ink-3">What you have topped up, minus what your AI calls have used. All in USD.</p></div>
           <span className={`text-2xl font-semibold tabular-nums ${b.balanceCents < 0 ? "text-danger" : ""}`}>{fmt.money(b.balanceCents)}</span>
         </header>
         {b.lowBalance && (
@@ -333,21 +332,21 @@ function Billing({ v }: { v: View }) {
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             {b.balanceCents < 0
               ? "The wallet is overdrawn — top up to cover what your calls have already cost."
-              : "Running low: the wallet won't cover about a week of your recent Retell spend. Top up before calls stop."}
+              : "Running low: the wallet won't cover about a week of your recent AI call spend. Top up before calls stop."}
           </p>
         )}
-        <div className="grid gap-4 p-5 md:grid-cols-2">
+        <div className={`grid gap-4 p-5 ${v.platformAdmin ? "md:grid-cols-2" : ""}`}>
           <div>
-            <h3 className="mb-1 text-xs font-medium text-ink-2">Retell · last 30 days</h3>
+            <h3 className="mb-1 text-xs font-medium text-ink-2">AI calls · last 30 days</h3>
             {b.retell.error ? (
               <p className="text-sm text-danger">{b.retell.error}</p>
             ) : (
               <p className="text-sm"><span className="text-lg font-semibold tabular-nums">{fmt.money(b.retell.costCents)}</span> spent · {fmt.n(b.retell.calls)} calls · {fmt.n(b.retell.minutes)} min</p>
             )}
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-3">Retell doesn&apos;t share its live credit balance, so this is what your agents spent — not what Retell holds. Keep Auto Recharge on in the Retell dashboard so calls never stop at $0.</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-ink-3">What your AI agents&apos; calls cost, taken from the wallet.</p>
           </div>
-          <div>
-            <h3 className="mb-1 text-xs font-medium text-ink-2">Twilio · live balance</h3>
+          {v.platformAdmin && <div>
+            <h3 className="mb-1 text-xs font-medium text-ink-2">Twilio · live balance <span className="font-normal text-ink-3">(Orqad AI team only)</span></h3>
             {!b.twilio.connected ? (
               <p className="text-sm text-ink-2">Not connected — connect Twilio in Connections to see the balance here.</p>
             ) : b.twilio.error ? (
@@ -359,15 +358,15 @@ function Billing({ v }: { v: View }) {
                 <p className="mt-1 text-[11px] leading-relaxed text-ink-3">Spent {b.twilio.currency === "USD" ? fmt.money(b.twilio.usage30dMinor) : `${(b.twilio.usage30dMinor / 100).toFixed(2)} ${b.twilio.currency}`} in the last 30 days. Twilio is prepay — at $0 the account suspends outright. Top-ups here cover Twilio too; DevMate pays Twilio from the wallet.</p>
               </>
             )}
-          </div>
+          </div>}
         </div>
       </section>
 
       {v.canManage ? (
         <section className="card p-5">
           <h2 className="mb-1 flex items-center gap-2 font-semibold"><CreditCard size={16} className="text-brand" />Top up</h2>
-          <p className="mb-4 text-xs text-ink-3">Pay with card, Apple Pay or Google Pay through Ziina. The wallet is credited once Ziina confirms the payment.</p>
-          {!b.ziinaConfigured && <p className="mb-4 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">Billing isn&apos;t set up yet — the Sixty team needs to connect Ziina first.</p>}
+          <p className="mb-4 text-xs text-ink-3">Pay with card, Apple Pay or Google Pay. The wallet is credited as soon as the payment is confirmed.</p>
+          {!b.ziinaConfigured && <p className="mb-4 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">Top-ups aren&apos;t switched on yet. Ask the Orqad AI team.</p>}
           <div className="flex flex-wrap items-center gap-2">
             {TOPUP_PRESETS.map((p) => (
               <button key={p} type="button" onClick={() => setAmount(String(p))}
@@ -405,55 +404,7 @@ function Billing({ v }: { v: View }) {
         )}
       </section>
 
-      <p className="px-1 text-xs leading-relaxed text-ink-3">You pay in USD. Ziina settles to DevMate&apos;s bank account in AED at Ziina&apos;s own rate — the USD wallet is the billing record; that conversion happens on Ziina&apos;s side, outside the wallet.</p>
-    </div>
-  );
-}
-
-function People({ v, reload }: { v: View; reload: () => void }) {
-  const [, setErr] = useState("");
-  const revoke = async (id: string) => {
-    try { await api(`/api/workspace/invites?id=${encodeURIComponent(id)}`, { method: "DELETE" }); reload(); } catch (x) { setErr((x as Error).message); }
-  };
-
-  return (
-    <div className="space-y-6">
-      <section className="card p-5">
-        <h2 className="mb-1 flex items-center gap-2 font-semibold"><UserPlus size={16} className="text-brand" />Adding teammates</h2>
-        <p className="text-sm text-ink-2">
-          Everyone signs in with Orqad AI. Add people under <a href="/team" className="font-medium text-brand underline">Team</a>; they get Engage the first time they open it.
-        </p>
-      </section>
-
-      {v.invites.length > 0 && (
-        <section className="card overflow-hidden">
-          <header className="border-b border-line px-5 py-3"><h2 className="text-sm font-semibold">Pending invites</h2></header>
-          <ul>
-            {v.invites.map((i) => (
-              <li key={i.id} className="flex items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-0">
-                <span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-medium">{i.email || i.name || "Open invite"}</span><span className="text-xs text-ink-3">expires {new Date(i.expiresAt).toLocaleDateString()} · by {i.createdBy}</span></span>
-                <span className="rounded-md bg-panel-2 px-2 py-0.5 text-xs capitalize">{i.role === "member" ? "agent" : i.role}</span>
-                {v.canManage && <button onClick={() => revoke(i.id)} className="rounded-lg p-1.5 text-ink-3 hover:bg-panel-2 hover:text-danger" title="Revoke"><Trash2 size={15} /></button>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="card overflow-hidden">
-        <header className="flex items-center gap-2 border-b border-line px-5 py-3"><Users size={15} className="text-brand" /><h2 className="text-sm font-semibold">Members</h2><span className="text-xs text-ink-3">{v.users.filter((u) => u.active).length} active</span></header>
-        <ul>
-          {v.users.map((u) => (
-            <li key={u.username} className={`flex items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-0 ${u.active ? "" : "opacity-50"}`}>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand/10 text-xs font-semibold text-brand">{(u.display_name || u.username).slice(0, 2).toUpperCase()}</span>
-              <span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-medium">{u.display_name || u.username}</span><span className="block truncate text-xs text-ink-3">{u.username}{u.email ? ` · ${u.email}` : ""}</span></span>
-              <span className="hidden text-xs text-ink-3 md:block">{u.modules.map((m) => (m === "whatsapp" ? "WhatsApp" : "Voice")).join(" · ")}</span>
-              <span className="rounded-md bg-panel-2 px-2 py-0.5 text-xs capitalize">{u.role === "member" ? "agent" : u.role}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="border-t border-line px-5 py-3 text-xs text-ink-3">Change roles, availability or deactivate people on WhatsApp → Team.</p>
-      </section>
+      <p className="px-1 text-xs leading-relaxed text-ink-3">You pay in USD; the wallet keeps the record of every top-up and charge.</p>
     </div>
   );
 }

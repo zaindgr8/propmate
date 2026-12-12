@@ -1,6 +1,6 @@
 import {
   BarChart3, Bot, Building2, FilePlus2, History, Home as HomeIcon, PlugZap, Kanban, LayoutDashboard, LayoutGrid, ListChecks, Megaphone, MessageCircle, PhoneCall,
-  PhoneOutgoing, ShieldCheck, UserCog, Users, type LucideIcon, type LucideProps,
+  PhoneOutgoing, ShieldCheck, Users, type LucideIcon, type LucideProps,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { ModuleKey, SessionUser } from '@/engage/lib/auth/modules';
@@ -21,7 +21,6 @@ export const NAV: NavSection[] = [
       { href: '/whatsapp/leads', label: 'Leads', icon: Users, hint: 'Lead profiles from your WhatsApp agent' },
       { href: '/whatsapp/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Drag chats between stages' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
-      { href: '/whatsapp/team', label: 'Chat assignment', icon: UserCog, hint: 'Who gets which chats, and AI scoring' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
       { href: '/whatsapp/analytics', label: 'Analytics', icon: BarChart3, hint: 'Funnel and response times' },
     ],
@@ -57,7 +56,7 @@ export function proptechSection(user: SessionUser): NavSection {
   return { title: 'PropTech', icon: Building2, items, collapsible: true };
 }
 
-/** The Engage nav sections this user can see. Get started, settings and billing live in the shared Admin section (components/product-nav.tsx). */
+/** The Engage nav sections this user can see. Team, Get started, Connections and Billing are in the sidebar's Engage Admin section (components/product-nav.tsx). */
 export function navFor(user: SessionUser, features: string[] = []): NavSection[] {
   // Listings live in Orqad AI CRM; the PropTech pages stay reachable by link only while they move across.
   void features;

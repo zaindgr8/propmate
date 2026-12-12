@@ -51,11 +51,12 @@ const NAV_SECTIONS = [
   },
 ] as const;
 
-// Team, Integrations, Settings and Get started sit in the shared Admin section (components/product-nav.tsx).
+// CRM's Admin pages: the sidebar shows them in the CRM Admin section (components/product-nav.tsx); here they're for search.
 const ADMIN_PAGES = [
   { href: "/start", label: "Get started", icon: "sparkles" },
   { href: "/team", label: "Team", icon: "target" },
   { href: "/integrations", label: "Integrations", icon: "zap" },
+  { href: "/billing", label: "Billing", icon: "wallet" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ] as const;
 

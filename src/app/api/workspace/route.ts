@@ -32,7 +32,7 @@ export async function GET(req: Request) {
   if ("response" in g) return g.response;
   const manager = g.user.role === "owner" || g.user.role === "admin" || g.user.platformAdmin;
   const v = await view(req, g.user.workspace, manager);
-  return v ? NextResponse.json({ ...v, canManage: manager }) : fail("Workspace not found.", 404);
+  return v ? NextResponse.json({ ...v, canManage: manager, platformAdmin: !!g.user.platformAdmin }) : fail("Workspace not found.", 404);
 }
 
 const SID = /^AC[0-9a-fA-F]{32}$/;
@@ -95,5 +95,5 @@ export async function PATCH(req: Request) {
 
   await updateWorkspace(g.user.workspace, patch);
   const v = await view(req, g.user.workspace, true);
-  return NextResponse.json({ ...v, canManage: true });
+  return NextResponse.json({ ...v, canManage: true, platformAdmin: !!g.user.platformAdmin });
 }
