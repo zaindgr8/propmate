@@ -10,7 +10,7 @@ import type { LeadStatus, LostReason } from "@/server/db/schema";
 import { useLeadChange } from "./use-change";
 
 export type Row = {
-  id: string; name: string; phone: string; wants: string; budget: string; source: string;
+  id: string; name: string; phone: string; tel?: string; wants: string; budget: string; source: string;
   status: LeadStatus; score: number; agent: string | null; ago: string;
 };
 
@@ -67,9 +67,14 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
             </select>
           )}
           <button type="button" disabled={busy} onClick={() => run({ do: "task", title: "Follow up" })} className="rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20">Follow up tomorrow</button>
-          {canDelete && (
+          {canDelete ? (
             <button type="button" disabled={busy} onClick={() => { if (confirm(`Delete ${ids.length} ${ids.length === 1 ? "lead" : "leads"} for good? Their timeline, tasks and notes go too. This can't be undone.`)) run({ do: "delete" }); }}
               className="rounded-lg bg-white/10 px-3 py-1.5 text-coral hover:bg-coral hover:text-ink">Delete</button>
+          ) : (
+            <button type="button" disabled title="Only owners and managers can delete leads. Ask your manager." className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-white/40">
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
+              Delete · managers only
+            </button>
           )}
           <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-white/70 hover:text-white">Clear</button>
         </div>
@@ -82,6 +87,7 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
             <tr>
               <th className="w-10 py-3 pl-4"><input type="checkbox" aria-label="Select every lead on this page" checked={all} onChange={() => setPicked(all ? new Set() : new Set(rows.map((r) => r.id)))} /></th>
               <Sort by="name" query={query}>Lead</Sort>
+              <th className="px-2 py-3 font-medium">Contact</th>
               <Sort by="budget" query={query}>Requirement</Sort>
               <th className="px-4 py-3 font-medium">Source</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -99,6 +105,7 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
                   <Link href={`/leads/view/${r.id}`} scroll={false} className="font-medium hover:text-brand">{r.name}</Link>
                   <p className="text-xs text-slate-500">{r.phone}</p>
                 </td>
+                <td className="px-2 py-3"><Contact tel={r.tel} name={r.name} /></td>
                 <td className="px-4 py-3"><p>{r.wants}</p><p className="text-xs text-slate-500">{r.budget}</p></td>
                 <td className="px-4 py-3">{r.source}</td>
                 <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
@@ -107,10 +114,26 @@ export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Ro
                 <td className="px-4 py-3 text-slate-500">{r.ago}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-slate-500">No leads match these filters.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">No leads match these filters.</td></tr>}
           </tbody>
         </table>
       </div>
     </>
+  );
+}
+
+/** One tap to call or WhatsApp the lead. */
+function Contact({ tel, name }: { tel?: string; name: string }) {
+  if (!tel) return <span className="px-2 text-xs text-slate-400">No phone</span>;
+  const btn = "grid h-8 w-8 place-items-center rounded-lg border border-line bg-white transition";
+  return (
+    <span className="flex items-center gap-1.5">
+      <a href={`tel:+${tel}`} title={`Call ${name}`} aria-label={`Call ${name}`} className={`${btn} text-ink hover:border-ink hover:bg-ink hover:text-white`}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden><path d="M3 2.5h2.5l1.2 3-1.6 1a8 8 0 0 0 4.4 4.4l1-1.6 3 1.2V13a1 1 0 0 1-1 1A11.5 11.5 0 0 1 2 3.5a1 1 0 0 1 1-1Z" /></svg>
+      </a>
+      <a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer" title={`WhatsApp ${name}`} aria-label={`WhatsApp ${name}`} className={`${btn} text-[#1fa855] hover:border-[#25d366] hover:bg-[#25d366] hover:text-white`}>
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M8 1.3A6.6 6.6 0 0 0 2.3 11.2L1.4 14.6l3.5-.9A6.6 6.6 0 1 0 8 1.3Zm0 12a5.4 5.4 0 0 1-2.8-.8l-.2-.1-2 .5.5-2-.1-.2A5.4 5.4 0 1 1 8 13.3Zm3-4c-.2-.1-1-.5-1.1-.5s-.3-.1-.4.1l-.5.6c-.1.1-.2.1-.4 0a4.4 4.4 0 0 1-2.2-1.9c-.2-.3.2-.3.5-1 .1-.1 0-.2 0-.3l-.5-1.2c-.1-.3-.3-.3-.4-.3h-.3a.6.6 0 0 0-.5.2 1.9 1.9 0 0 0-.6 1.4 3.3 3.3 0 0 0 .7 1.8 7.6 7.6 0 0 0 2.9 2.6c1.1.5 1.5.5 2 .4a1.7 1.7 0 0 0 1.1-.8 1.4 1.4 0 0 0 .1-.8c0-.1-.2-.1-.4-.2Z" /></svg>
+      </a>
+    </span>
   );
 }

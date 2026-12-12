@@ -13,6 +13,10 @@ export const QUICK_VIEWS = {
 } as const;
 export type QuickView = keyof typeof QUICK_VIEWS;
 
+/** Lead temperature from the score: hot 80+, warm 60–79, cool under 60. */
+export const TEMPS = { hot: "Hot (80+)", warm: "Warm (60–79)", cool: "Cool (under 60)" } as const;
+export type Temp = keyof typeof TEMPS;
+
 export const SORTS = { activity: "Last activity", created: "Newest", score: "Score", budget: "Budget", name: "Name" } as const;
 export type SortKey = keyof typeof SORTS;
 
@@ -21,6 +25,7 @@ export type LeadQuery = {
   view: QuickView;
   status: LeadStatus | "";
   source: LeadSource | "";
+  temp: Temp | "";
   agent: string;
   sort: SortKey;
   dir: "asc" | "desc";
@@ -28,19 +33,23 @@ export type LeadQuery = {
   page: number;
 };
 
-export const DEFAULT_QUERY: LeadQuery = { q: "", view: "all", status: "", source: "", agent: "", sort: "activity", dir: "desc", layout: "table", page: 1 };
+export const DEFAULT_QUERY: LeadQuery = { q: "", view: "all", status: "", source: "", temp: "", agent: "", sort: "activity", dir: "desc", layout: "table", page: 1 };
 
 const pick = <T extends string>(allowed: object, v: unknown, otherwise: T): T => (typeof v === "string" && Object.hasOwn(allowed, v) ? (v as T) : otherwise);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseLeadQuery(sp: Record<string, string | string[] | undefined>): LeadQuery {
   const page = Number(sp.page);
+  // The filter bar's sort menu sends "order=score:desc"; column headers send sort and dir.
+  const [oSort, oDir] = typeof sp.order === "string" ? sp.order.split(":") : [];
+  if (oSort) sp = { ...sp, sort: oSort, dir: oDir };
   const sort = pick<SortKey>(SORTS, sp.sort, "activity");
   return {
     q: typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "",
     view: pick<QuickView>(QUICK_VIEWS, sp.view, "all"),
     status: pick<LeadStatus | "">(STATUS_LABELS, sp.status, ""),
     source: pick<LeadSource | "">(SOURCE_LABELS, sp.source, ""),
+    temp: pick<Temp | "">(TEMPS, sp.temp, ""),
     agent: typeof sp.agent === "string" && UUID.test(sp.agent) ? sp.agent : "",
     sort,
     dir: sp.dir === "asc" || sp.dir === "desc" ? sp.dir : sort === "name" ? "asc" : "desc",

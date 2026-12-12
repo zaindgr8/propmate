@@ -9,7 +9,7 @@ import { leadOrder, leadWhere, savedViews } from "@/server/leads/list";
 import { findDuplicates } from "@/server/leads/merge";
 import { poolCount } from "@/server/leads/rotation";
 import { formatBudget, formatPhone, SOURCE_GROUPS, SOURCE_LABELS, STATUS_LABELS, timeAgo } from "@/lib/labels";
-import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery } from "@/lib/lead-view";
+import { DEFAULT_QUERY, leadHref, leadParams, parseLeadQuery, TEMPS } from "@/lib/lead-view";
 import { PageHeader } from "@/components/ui";
 import { LeadBoard } from "./lead-board";
 import { boardStages, columnOf } from "@/lib/boards";
@@ -62,6 +62,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
     id: l.id,
     name: l.name,
     phone: formatPhone(l.phone),
+    tel: l.phone ?? "",
     wants: [l.bedrooms != null ? `${l.bedrooms}BR` : null, l.propertyType, l.area].filter(Boolean).join(" · ") || "—",
     budget: formatBudget(l.budgetMin, l.budgetMax, currency),
     source: SOURCE_LABELS[l.source],
@@ -95,8 +96,8 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
 
       <ViewBar query={query} manager={manager} saved={views && views.map((v) => ({ id: v.id, name: v.name, query: v.query, shared: v.shared, mine: v.userId === session.user.id }))} />
 
-      <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]" role="search">
-        {(["view", "sort", "dir", "layout"] as const).map((k) => query[k] !== DEFAULT_QUERY[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
+      <Form action="/leads" data-nav scroll={false} key={leadParams(query)} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_repeat(5,minmax(0,1fr))_auto]" role="search">
+        {(["view", "layout"] as const).map((k) => query[k] !== DEFAULT_QUERY[k] && <input key={k} type="hidden" name={k} value={query[k]} />)}
         <input name="q" defaultValue={query.q} placeholder="Search name, phone, email, area…" aria-label="Search leads" className="input col-span-2 lg:col-span-1" />
         <select name="status" defaultValue={query.status} aria-label="Status" className="input">
           <option value="">All statuses</option>
@@ -111,6 +112,19 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
               {g.sources.map((s) => <option key={s} value={s}>{SOURCE_LABELS[s]}</option>)}
             </optgroup>
           ))}
+        </select>
+        <select name="temp" defaultValue={query.temp} aria-label="Hot or cold" className="input">
+          <option value="">Hot to cool: all</option>
+          {(Object.keys(TEMPS) as (keyof typeof TEMPS)[]).map((t) => <option key={t} value={t}>{TEMPS[t]}</option>)}
+        </select>
+        <select name="order" defaultValue={`${query.sort}:${query.dir}`} aria-label="Sort" className="input">
+          <option value="activity:desc">Latest activity</option>
+          <option value="score:desc">Hottest first</option>
+          <option value="score:asc">Coldest first</option>
+          <option value="created:desc">Newest first</option>
+          <option value="created:asc">Oldest first</option>
+          <option value="budget:desc">Biggest budget</option>
+          <option value="name:asc">Name A–Z</option>
         </select>
         {manager && (
           <select name="agent" defaultValue={query.agent} aria-label="Agent" className="input">

@@ -35,6 +35,7 @@ export function leadWhere(session: Session, query: LeadQuery): SQL {
     view[query.view],
     query.status ? eq(L.status, query.status) : undefined,
     query.source ? eq(L.source, query.source) : undefined,
+    query.temp === "hot" ? gte(L.score, 80) : query.temp === "warm" ? and(gte(L.score, 60), lt(L.score, 80)) : query.temp === "cool" ? lt(L.score, 60) : undefined,
     query.agent && canManage(session.user.role) ? eq(L.assignedToId, query.agent) : undefined,
     query.q ? leadMatches(query.q) : undefined,
   )!;

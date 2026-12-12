@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { DEFAULT_QUERY, leadHref, leadParams, QUICK_VIEWS, type LeadQuery, type QuickView } from "@/lib/lead-view";
 import { deleteViewAction, saveViewAction } from "./actions";
 
@@ -14,10 +14,23 @@ export function ViewBar({ query, saved, manager }: { query: LeadQuery; saved: Vi
   const [naming, setNaming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The chip lights up on the click; the list follows when it arrives (views are fetched ahead, so usually at once).
+  const [going, setGoing] = useState<string | null>(null);
+  const [loading, start] = useTransition();
+  const target = loading ? going : null;
+  const go = (href: string) => (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setGoing(href);
+    start(() => router.push(href, { scroll: false }));
+  };
   const now = leadParams(query);
   const onSaved = saved?.some((v) => v.query === now && v.query !== "");
   const plain = { ...DEFAULT_QUERY, layout: query.layout };
   const plainView = leadParams(query) === leadParams({ ...plain, view: query.view });
+  const views = (Object.keys(QUICK_VIEWS) as QuickView[]).filter((v) => v !== "unassigned" || manager);
+  const hrefs = views.map((v) => leadHref(plain, { view: v })).join("|");
+  useEffect(() => { for (const h of hrefs.split("|")) router.prefetch(h); }, [hrefs, router]);
   const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-3 py-1 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-slate-600 hover:border-ink"}`;
 
   async function save(fd: FormData) {
@@ -31,9 +44,13 @@ export function ViewBar({ query, saved, manager }: { query: LeadQuery; saved: Vi
   return (
     <div className="mb-4">
       <div className="flex flex-wrap items-center gap-2">
-        {(Object.keys(QUICK_VIEWS) as QuickView[]).filter((v) => v !== "unassigned" || manager).map((v) => (
-          <Link key={v} href={leadHref(plain, { view: v })} aria-current={plainView && !onSaved && query.view === v ? "page" : undefined} className={chip(plainView && !onSaved && query.view === v)}>{QUICK_VIEWS[v]}</Link>
-        ))}
+        {views.map((v) => {
+          const href = leadHref(plain, { view: v });
+          const on = target ? target === href : plainView && !onSaved && query.view === v;
+          return (
+            <Link key={v} href={href} prefetch onClick={go(href)} aria-current={on ? "page" : undefined} className={`${chip(on)} ${target === href ? "animate-pulse" : ""}`}>{QUICK_VIEWS[v]}</Link>
+          );
+        })}
         {saved?.map((v) => (
           <span key={v.id} className={`inline-flex items-center gap-1 ${chip(v.query === now)}`}>
             <Link href={v.query ? `/leads?${v.query}` : "/leads"} title={v.shared ? "Shared with your company" : "Only you see this"}><span aria-hidden>{v.shared ? "◍ " : "★ "}</span>{v.name}</Link>

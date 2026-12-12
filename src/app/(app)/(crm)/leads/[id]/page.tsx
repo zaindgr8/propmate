@@ -176,7 +176,9 @@ export async function LeadView({ id, sp, inPanel = false }: { id: string; sp: Re
           )}
           {lead.email && <a href={`mailto:${lead.email}`} className="btn-secondary">Email</a>}
           <Link href={`/deals/new?lead=${lead.id}`} className="btn-primary">Record deal</Link>
-          {manager && <DeleteLead id={lead.id} name={lead.name} />}
+          {manager ? <DeleteLead id={lead.id} name={lead.name} /> : (
+            <span title="Only owners and managers can delete leads. Ask your manager." className="btn-secondary cursor-not-allowed text-slate-400">Delete · managers only</span>
+          )}
           <Link href="/integrations#cloud_calling" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs text-slate-500 hover:border-brand hover:text-brand" title="Call from Orqad AI CRM with call recording">
             Record calls <span className="rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Coming soon</span>
           </Link>
