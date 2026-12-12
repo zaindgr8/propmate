@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { and, count, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { inTeam } from "@/server/team";
@@ -10,6 +9,7 @@ import { formatBudget, SOURCE_LABELS, timeAgo } from "@/lib/labels";
 import { parseLeadQuery } from "@/lib/lead-view";
 import { boardStages, columnOf } from "@/lib/boards";
 import { PageHeader } from "@/components/ui";
+import { PipelineFilters } from "./filters";
 import { LeadBoard } from "@/app/(app)/(crm)/leads/lead-board";
 import type { LeadSource } from "@/server/db/schema";
 
@@ -32,11 +32,11 @@ export default async function PipelinePage({ searchParams }: PageProps<"/pipelin
   const session = await requireUser();
   const sp = await searchParams;
   const query = parseLeadQuery(sp);
-  const group = GROUPS.find((g) => g.key === sp.from);
+  const picked = GROUPS.filter((g) => typeof sp.from === "string" && sp.from.split(",").includes(g.key));
   const manager = canManage(session.user.role);
   const L = schema.leads;
   const base = leadWhere(session, query);
-  const where: SQL = group ? and(base, inArray(L.source, group.sources))! : base;
+  const where: SQL = picked.length ? and(base, inArray(L.source, picked.flatMap((g) => g.sources)))! : base;
 
   const place = sql<number>`row_number() over (partition by ${L.status}, coalesce(${L.stage}, '') order by ${sql.join(leadOrder(query), sql`, `)})`;
   const ranked = db.select({ id: sql<string>`${L.id}`.as("ranked_id"), place: place.as("place") }).from(L).where(where).as("ranked");
@@ -75,18 +75,6 @@ export default async function PipelinePage({ searchParams }: PageProps<"/pipelin
     ago: timeAgo(l.lastActivityAt),
   }));
 
-  // Chips keep the search, agent and order; the form keeps the chip.
-  const href = (from?: string) => {
-    const p = new URLSearchParams();
-    if (from) p.set("from", from);
-    if (query.q) p.set("q", query.q);
-    if (query.agent) p.set("agent", query.agent);
-    if (query.sort !== "activity" || query.dir !== "desc") p.set("order", `${query.sort}:${query.dir}`);
-    const s = p.toString();
-    return s ? `/pipeline?${s}` : "/pipeline";
-  };
-  const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-3 py-1 text-sm ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-slate-600 hover:border-ink"}`;
-
   return (
     <>
       <PageHeader
@@ -95,33 +83,13 @@ export default async function PipelinePage({ searchParams }: PageProps<"/pipelin
         actions={<Link href="/leads/new" className="btn-primary">Add lead</Link>}
       />
 
-      <nav aria-label="Source" className="mb-4 flex flex-wrap items-center gap-2">
-        <Link href={href()} scroll={false} aria-current={!group ? "page" : undefined} className={chip(!group)}>All sources <span className="tabular-nums opacity-70">{total}</span></Link>
-        {GROUPS.map((g) => (
-          <Link key={g.key} href={href(g.key)} scroll={false} aria-current={group?.key === g.key ? "page" : undefined} className={chip(group?.key === g.key)}>
-            {g.label} <span className="tabular-nums opacity-70">{inGroup(g)}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <Form action="/pipeline" scroll={false} key={`${query.q}|${query.agent}|${query.sort}:${query.dir}|${group?.key ?? ""}`} className="card mb-4 grid grid-cols-2 gap-3 p-3 lg:grid-cols-[2fr_1fr_1fr_auto]" role="search">
-        {group && <input type="hidden" name="from" value={group.key} />}
-        <input name="q" defaultValue={query.q} placeholder="Search name, phone, email, area…" aria-label="Search the pipeline" className="input col-span-2 lg:col-span-1" />
-        <select name="order" defaultValue={`${query.sort}:${query.dir}`} aria-label="Sort" className="input">
-          <option value="activity:desc">Latest activity</option>
-          <option value="score:desc">🔥 Hottest first</option>
-          <option value="score:asc">❄️ Coldest first</option>
-          <option value="created:desc">Newest first</option>
-          <option value="budget:desc">Biggest budget</option>
-        </select>
-        {manager ? (
-          <select name="agent" defaultValue={query.agent} aria-label="Agent" className="input">
-            <option value="">All agents</option>
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        ) : <span className="hidden lg:block" />}
-        <button className="btn-secondary">Filter</button>
-      </Form>
+      <PipelineFilters
+        key={`${picked.map((g) => g.key).join(",")}|${query.sort}:${query.dir}|${query.agent}`}
+        total={total}
+        groups={GROUPS.map((g) => ({ key: g.key, label: g.label, n: inGroup(g) }))}
+        start={{ from: picked.map((g) => g.key), q: query.q, order: `${query.sort}:${query.dir}`, agent: query.agent }}
+        agents={manager ? agents : null}
+      />
 
       <LeadBoard
         base="/pipeline"

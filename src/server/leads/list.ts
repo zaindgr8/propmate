@@ -16,7 +16,7 @@ export function leadMatches(q: string): SQL {
   const digits = q.replace(/\D/g, "");
   // People type 050…; numbers are stored as 97150….
   const phone = digits.replace(/^0+/, "");
-  return or(ilike(L.name, like(q)), ilike(L.email, like(q)), ilike(L.area, like(q)), ...(phone.length >= 3 ? [ilike(L.phone, `%${phone}%`)] : []))!;
+  return or(ilike(L.name, like(q)), ilike(L.email, like(q)), ilike(L.area, like(q)), ilike(L.propertyType, like(q)), ...(phone.length >= 3 ? [ilike(L.phone, `%${phone}%`)] : []))!;
 }
 
 /** The leads this person may see that match the page's filters. */
