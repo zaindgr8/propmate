@@ -86,6 +86,12 @@ async function link(id: CrmIdentity, adminWorkspace?: string): Promise<LinkResul
     return { error: "This email already has an Engage account in another company. Contact the Orqad AI team to move it." };
   }
   if (user && !user.active) return { error: "Your Engage access is switched off. Ask your company owner." };
+  // The CRM team page decides who is owner, manager or agent; Engage follows it.
+  if (user && user.workspace_id === ws.id && user.role !== (ROLE[id.user.role] ?? "member")) {
+    const role = ROLE[id.user.role] ?? "member";
+    await sb(`app_users?email=eq.${q(email)}`, { method: "PATCH", body: { role } });
+    user = { ...user, role };
+  }
   if (!user) {
     const row = {
       workspace_id: ws.id, username: await freeUsername(email), display_name: id.user.name, email,
