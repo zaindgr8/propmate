@@ -19,7 +19,7 @@ export const NAV: NavSection[] = [
       { href: '/whatsapp', label: 'WhatsApp', icon: MessageCircle, hint: 'Your WhatsApp chats' },
       { href: '/whatsapp?channel=instagram', label: 'Instagram', icon: Instagram, hint: 'Your Instagram messages' },
       { href: '/whatsapp/leads', label: 'Leads', icon: Users, hint: 'Lead profiles from your WhatsApp agent' },
-      { href: '/whatsapp/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Drag chats between stages' },
+      { href: '/pipeline', label: 'Pipeline', icon: Kanban, hint: 'Every lead in one board, shared with CRM' },
       { href: '/whatsapp/history', label: 'History', icon: History, hint: 'Search every message' },
       { href: '/whatsapp/agent', label: 'AI agent', icon: Bot, hint: 'Who replies, persona and handoff' },
       { href: '/whatsapp/analytics', label: 'Analytics', icon: BarChart3, hint: 'Funnel and response times' },

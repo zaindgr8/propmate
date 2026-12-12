@@ -12,11 +12,11 @@ import { Initials } from "@/components/ui";
 import type { LeadStatus, LostReason } from "@/server/db/schema";
 import { useLeadChange } from "./use-change";
 
-export type Card = { id: string; name: string; wants: string; budget: string; score: number; agent: string | null; ago: string; status: LeadStatus; column: string };
+export type Card = { id: string; name: string; wants: string; budget: string; score: number; agent: string | null; ago: string; status: LeadStatus; column: string; source?: string };
 export type Column = Stage & { count: number; value: number };
 
 /** The pipeline as a board: drag a lead to move it, or use its menu (which also works on a phone). */
-export function LeadBoard({ cards, columns, stages, query, currency, canEdit = false }: { cards: Card[]; columns: Column[]; stages: Stage[]; query: LeadQuery; currency: string; canEdit?: boolean }) {
+export function LeadBoard({ cards, columns, stages, query, currency, canEdit = false, base = "/leads" }: { cards: Card[]; columns: Column[]; stages: Stage[]; query: LeadQuery; currency: string; canEdit?: boolean; base?: string }) {
   const router = useRouter();
   const { busy, note, setNote, change } = useLeadChange();
   const [moved, setMoved] = useState<{ id: string; to: string; from: string } | null>(null);
@@ -171,10 +171,11 @@ export function LeadBoard({ cards, columns, stages, query, currency, canEdit = f
                     className={`cursor-grab rounded-lg border border-line bg-white p-3 shadow-sm active:cursor-grabbing ${dragging === c.id ? "opacity-40" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <Link href={`/leads/view/${c.id}`} scroll={false} draggable={false} className="min-w-0 break-words text-sm font-semibold hover:text-brand">{c.name}</Link>
+                      <Link href={`${base}/view/${c.id}`} scroll={false} draggable={false} className="min-w-0 break-words text-sm font-semibold hover:text-brand">{c.name}</Link>
                       <span title="Lead score (0–100)" className={`shrink-0 rounded-full px-1.5 text-xs font-semibold ${c.score >= 80 ? "bg-coral-soft text-coral-dark" : "bg-slate-100 text-slate-600"}`}>{c.score}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">{c.wants}</p>
+                    {c.source && <p className="mt-1"><span className="inline-block whitespace-nowrap rounded-md bg-canvas px-1.5 py-0.5 text-[11px] text-slate-600">{c.source}</span></p>}
                     <p className="text-xs font-medium">{c.budget}</p>
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
                       {c.agent ? <span title={c.agent}><Initials name={c.agent} size="sm" /></span> : <span>No agent</span>}

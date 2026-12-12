@@ -17,7 +17,7 @@ export const isEngagePath = (p: string) => ENGAGE_PATHS.some((r) => p === r || p
 const isEmailPath = (p: string) => p === "/email" || p.startsWith("/email/");
 const isSeoPath = (p: string) => p === "/seo" || p.startsWith("/seo/");
 /** Pages that belong to no product: opening one keeps the menu of the product you came from. */
-const SHARED_PATHS = ["/admin", "/profile", "/notifications"];
+const SHARED_PATHS = ["/admin", "/profile", "/notifications", "/pipeline"];
 const isSharedPath = (p: string) => SHARED_PATHS.some((r) => p === r || p.startsWith(`${r}/`));
 const LAST_PRODUCT = "orqad.product";
 const noSubscribe = () => () => {};
