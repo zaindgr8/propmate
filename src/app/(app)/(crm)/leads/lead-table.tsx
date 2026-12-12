@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LOST_REASON_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { leadHref, type LeadQuery, type SortKey } from "@/lib/lead-view";
@@ -26,7 +27,8 @@ function Sort({ by, query, children }: { by: SortKey; query: LeadQuery; children
   );
 }
 
-export function LeadTable({ rows, query, agents }: { rows: Row[]; query: LeadQuery; agents: { id: string; name: string }[] }) {
+export function LeadTable({ rows, query, agents, canDelete = false }: { rows: Row[]; query: LeadQuery; agents: { id: string; name: string }[]; canDelete?: boolean }) {
+  const router = useRouter();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [lost, setLost] = useState(false);
   const { busy, note, change } = useLeadChange();
@@ -65,6 +67,10 @@ export function LeadTable({ rows, query, agents }: { rows: Row[]; query: LeadQue
             </select>
           )}
           <button type="button" disabled={busy} onClick={() => run({ do: "task", title: "Follow up" })} className="rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20">Follow up tomorrow</button>
+          {canDelete && (
+            <button type="button" disabled={busy} onClick={() => { if (confirm(`Delete ${ids.length} ${ids.length === 1 ? "lead" : "leads"} for good? Their timeline, tasks and notes go too. This can't be undone.`)) run({ do: "delete" }); }}
+              className="rounded-lg bg-white/10 px-3 py-1.5 text-coral hover:bg-coral hover:text-ink">Delete</button>
+          )}
           <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-white/70 hover:text-white">Clear</button>
         </div>
       )}
@@ -86,10 +92,11 @@ export function LeadTable({ rows, query, agents }: { rows: Row[]; query: LeadQue
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
-              <tr key={r.id} className={picked.has(r.id) ? "bg-peach/40" : "hover:bg-canvas"}>
+              <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a,button,input,select,label")) router.push(`/leads/view/${r.id}`, { scroll: false }); }}
+                className={`cursor-pointer ${picked.has(r.id) ? "bg-peach/40" : "hover:bg-canvas"}`}>
                 <td className="py-3 pl-4"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
                 <td className="px-4 py-3">
-                  <Link href={`/leads/${r.id}`} className="font-medium hover:text-brand">{r.name}</Link>
+                  <Link href={`/leads/view/${r.id}`} scroll={false} className="font-medium hover:text-brand">{r.name}</Link>
                   <p className="text-xs text-slate-500">{r.phone}</p>
                 </td>
                 <td className="px-4 py-3"><p>{r.wants}</p><p className="text-xs text-slate-500">{r.budget}</p></td>

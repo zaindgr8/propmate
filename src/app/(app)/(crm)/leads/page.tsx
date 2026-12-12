@@ -123,7 +123,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
         />
       ) : (
         <>
-          <LeadTable key={leadParams(query, { page: query.page })} rows={show} query={query} agents={agents.filter((a) => a.isActive)} />
+          <LeadTable key={leadParams(query, { page: query.page })} rows={show} query={query} agents={agents.filter((a) => a.isActive)} canDelete={manager} />
           {pages > 1 && (
             <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
               {query.page > 1 ? <Link className="btn-secondary" href={leadHref(query, { page: query.page - 1 })}>← Previous</Link> : <span />}

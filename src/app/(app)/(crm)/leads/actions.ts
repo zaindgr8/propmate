@@ -5,7 +5,7 @@ import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/server/db";
 import { canManage, requireUser } from "@/server/auth";
-import { addTasks, assignLeads, changeStatus } from "@/server/leads/changes";
+import { addTasks, assignLeads, changeStatus, deleteLeads } from "@/server/leads/changes";
 import { mergeInto } from "@/server/leads/merge";
 import { leadParams, parseLeadQuery } from "@/lib/lead-view";
 
@@ -13,6 +13,7 @@ const Change = z.discriminatedUnion("do", [
   z.object({ do: z.literal("status"), status: z.enum(schema.leadStatusEnum.enumValues), lostReason: z.enum(schema.lostReasonEnum.enumValues).nullable().optional() }),
   z.object({ do: z.literal("assign"), to: z.uuid() }),
   z.object({ do: z.literal("task"), title: z.string().trim().min(1).max(300) }),
+  z.object({ do: z.literal("delete") }),
 ]);
 export type LeadChange = z.infer<typeof Change>;
 
@@ -26,10 +27,13 @@ export async function changeLeadsAction(ids: string[], change: LeadChange): Prom
   const n =
     d.do === "status" ? await changeStatus(session, list.data, d.status, d.lostReason ?? null)
     : d.do === "assign" ? await assignLeads(session, list.data, d.to)
+    : d.do === "delete" ? await deleteLeads(session, list.data)
     : await addTasks(session, list.data, d.title);
+  if (d.do === "delete" && !n) return { error: "Only owners and managers can delete leads." };
   revalidatePath("/leads");
   if (d.do === "task") revalidatePath("/tasks");
   const what = `${n} ${n === 1 ? "lead" : "leads"}`;
+  if (d.do === "delete") return { ok: `${what} deleted.` };
   return n ? { ok: d.do === "task" ? `Follow-up added to ${what} for tomorrow at 10:00.` : `${what} updated.` } : { ok: "Nothing needed changing." };
 }
 

@@ -96,3 +96,12 @@ export async function addTasks(session: Session, ids: string[], title: string): 
   );
   return found.length;
 }
+
+/** Deletes leads for good, with their timeline, tasks and notes (owners and managers only). Returns how many went. */
+export async function deleteLeads(session: Session, ids: string[]): Promise<number> {
+  if (!canManage(session.user.role)) return 0;
+  const gone = await mine(session, ids);
+  if (!gone.length) return 0;
+  await db.delete(L).where(and(eq(L.orgId, session.org.id), inArray(L.id, gone.map((l) => l.id))));
+  return gone.length;
+}

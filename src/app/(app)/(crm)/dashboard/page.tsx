@@ -7,6 +7,8 @@ import { Initials, ScoreBadge, StatusBadge } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
 import { AgentFilter } from "./agent-filter";
 import { AiInsight } from "@/components/ai-insight";
+import { WorkHours } from "@/components/work-hours";
+import { myWorkDays } from "@/server/attendance";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -19,7 +21,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const range = (typeof sp.range === "string" && sp.range in RANGES ? sp.range : "30d") as RangeKey;
   const agentId = typeof sp.agent === "string" && UUID.test(sp.agent) ? sp.agent : null;
   const now = nowMs();
-  const d = await loadDashboard(session, { range, agentId, now });
+  const [d, workDays] = await Promise.all([loadDashboard(session, { range, agentId, now }), myWorkDays(session.user.id, now)]);
   const manager = canManage(session.user.role);
   const currency = session.org.currency;
 
@@ -84,6 +86,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <NextMove d={d} now={now} />
         {agentName && <p className="relative mt-4 text-xs text-white/60">Showing {agentName}&apos;s numbers · {rangeLabel}</p>}
       </section>
+
+      <WorkHours days={workDays} initialNow={now} teamHref={manager ? "/team" : undefined} />
 
       <AiInsight
         title={manager ? "AI morning brief" : "AI plan for today"}

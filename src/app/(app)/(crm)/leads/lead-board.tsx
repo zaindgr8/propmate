@@ -77,7 +77,7 @@ export function LeadBoard({ cards, columns, query, currency }: { cards: Card[]; 
                     className={`cursor-grab rounded-lg border border-line bg-white p-3 shadow-sm active:cursor-grabbing ${dragging === c.id ? "opacity-40" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <Link href={`/leads/${c.id}`} draggable={false} className="min-w-0 break-words text-sm font-semibold hover:text-brand">{c.name}</Link>
+                      <Link href={`/leads/view/${c.id}`} scroll={false} draggable={false} className="min-w-0 break-words text-sm font-semibold hover:text-brand">{c.name}</Link>
                       <span title="Lead score (0–100)" className={`shrink-0 rounded-full px-1.5 text-xs font-semibold ${c.score >= 80 ? "bg-coral-soft text-coral-dark" : "bg-slate-100 text-slate-600"}`}>{c.score}</span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600">{c.wants}</p>
@@ -85,7 +85,7 @@ export function LeadBoard({ cards, columns, query, currency }: { cards: Card[]; 
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
                       {c.agent ? <span title={c.agent}><Initials name={c.agent} size="sm" /></span> : <span>No agent</span>}
                       <span>{c.ago}</span>
-                      <select aria-label={`Move ${c.name} to`} disabled={busy} value={place(c)} onChange={(e) => move(c, e.target.value as LeadStatus)} className="max-w-20 rounded border border-line bg-white px-1 py-0.5 text-[11px]">
+                      <select aria-label={`Move ${c.name} to`} disabled={busy} value={place(c)} onChange={(e) => move(c, e.target.value as LeadStatus)} className="select-sm max-w-28 rounded-md border border-line bg-white py-0.5 pl-1.5 text-[11px]">
                         {columns.map((s) => <option key={s.status} value={s.status}>{STATUS_LABELS[s.status]}</option>)}
                       </select>
                     </div>

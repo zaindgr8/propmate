@@ -5,6 +5,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { canSee } from "@/server/team";
 import { db, schema } from "@/server/db";
 import { canManage, requireUser } from "@/server/auth";
+import { DeleteLead } from "./delete-lead";
 import { getAccessibleLead } from "@/server/leads/access";
 import {
   formatBudget,
@@ -54,9 +55,12 @@ const ACTIVITY_ICONS: Record<schema.Activity["type"], string> = {
 };
 
 export default async function LeadPage({ params, searchParams }: PageProps<"/leads/[id]">) {
+  return <LeadView id={(await params).id} sp={await searchParams} />;
+}
+
+/** A lead's whole page. Also shown in the side panel that opens from the leads list (leads/@panel). */
+export async function LeadView({ id, sp, inPanel = false }: { id: string; sp: Record<string, string | string[] | undefined>; inPanel?: boolean }) {
   const session = await requireUser();
-  const { id } = await params;
-  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const lead = await getAccessibleLead(session, id);
   if (!lead) notFound();
@@ -139,8 +143,8 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
   }
 
   return (
-    <>
-      <Link href="/leads" className="text-sm text-slate-500 hover:text-ink">← All leads</Link>
+    <div className="@container">
+      {!inPanel && <Link href="/leads" className="text-sm text-slate-500 hover:text-ink">← All leads</Link>}
 
       {sp.duplicate === "1" && (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -172,14 +176,15 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
           )}
           {lead.email && <a href={`mailto:${lead.email}`} className="btn-secondary">Email</a>}
           <Link href={`/deals/new?lead=${lead.id}`} className="btn-primary">Record deal</Link>
+          {manager && <DeleteLead id={lead.id} name={lead.name} />}
           <Link href="/integrations#cloud_calling" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 text-xs text-slate-500 hover:border-brand hover:text-brand" title="Call from Orqad AI CRM with call recording">
             Record calls <span className="rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Coming soon</span>
           </Link>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+      <div className="mt-6 grid gap-6 @4xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 @4xl:col-span-2">
           <AiInsight title="AI brief" hint="Where this lead stands, what to offer and what to do next." button="Brief me" input={{ kind: "lead", id: lead.id }} />
 
           <section className="card p-5">
@@ -375,7 +380,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
